@@ -1,0 +1,32 @@
+{
+  "name": "gemcode-ide",
+  "version": "2.0.0",
+  "description": "GemCode IDE - Autonomous Agentic Coding IDE",
+  "main": "dist/electron/main.js",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/ui/static/css/tailwind.input.css -o ./src/ui/static/css/tailwind.min.css --minify",
+    "build": "npm run build:css && tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run build && electron dist/electron/main.js",
+    "electron": "electron dist/electron/main.js",
+    "serve": "python main.py --headless --port 8765",
+    "test": "python -m unittest discover tests -v"
+  },
+  "keywords": [
+    "gemini",
+    "ide",
+    "agent",
+    "monaco",
+    "terminal",
+    "polyglot"
+  ],
+  "author": "GemCode",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "electron": "^45.3.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^7.0.2"
+  }
+}

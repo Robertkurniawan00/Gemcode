@@ -1,0 +1,44 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Temporary & Log files
+*.tmp
+*.log
+*.bak
+*~
+*.swp
+
+# Environment & Dependencies
+.venv/
+venv/
+ENV/
+env/
+node_modules/
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+scratch/
+
+# OS Generated
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Test & Session Artifacts (keep folder, ignore session dumps)
+sessions/*.json
+!sessions/.gitkeep
+
+# Local Secrets & Agent Checkpoints
+settings.json
+router_config.json
+router_usage.jsonl
+.gemini/checkpoints/
+dist/
+

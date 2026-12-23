@@ -1,0 +1,7 @@
+# GemCode IDE Dependencies
+google-genai>=3.5.0
+requests>=2.28.0
+PyQt6>=6.5.0
+PyQt6-WebEngine>=6.5.0
+websockets>=13.0.0
+pywinpty>=3.1.2; sys_platform == "win32"

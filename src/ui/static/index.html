@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GemCode IDE</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="shortcut icon" href="favicon.ico">
+
+  <!-- Instant dark/light first-paint canvas before CSS loads -->
+  <style>
+    html, body { background-color: #13151a; color: #eef0f4; margin: 0; }
+    html.light-theme, html.light-theme body { background-color: #ece9e1; color: #1d2129; }
+  </style>
+
+  <!-- Local Pre-Compiled Tailwind CSS & GemCode Design System -->
+  <link rel="stylesheet" href="css/tailwind.min.css">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Local Core UI Scripts (Deferred in strict execution order before app.js) -->
+  <script defer src="vendor/lucide.min.js"></script>
+  <script defer src="vendor/marked.min.js"></script>
+  <script defer src="vendor/purify.min.js"></script>
+  <script defer src="vendor/offline-addons.js"></script>
+</head>
+<body class="h-screen flex flex-col font-sans select-none overflow-hidden antialiased">
+
+  <!-- ================= TOP COMMAND BAR ================= -->
+  <header class="ide-header flex items-center justify-between pl-3 pr-2 text-[12px] flex-shrink-0 z-40 gap-2">
+    
+    <!-- Left: Brand Mark & Menu Strip (flex-shrink-0 prevents overlap with command bar) -->
+    <div class="flex items-center space-x-2 flex-shrink-0">
+      <div class="flex items-center gap-2 pr-1 flex-shrink-0">
+        <img src="assets/gemcode-logo.png" alt="GemCode" class="w-5 h-5 rounded-[3px] object-cover flex-shrink-0" />
+        <span class="font-semibold text-[12.5px] tracking-tight font-sans whitespace-nowrap">GemCode</span>
+        <span class="brand-tag-pill">AI AGENT IDE</span>
+      </div>
+
+      <nav class="hidden xl:flex items-center space-x-0.5 text-xs font-sans relative flex-shrink-0">
+        <!-- File -->
+        <div class="relative">
+          <button id="menu-file" data-i18n="menu_file" class="menu-nav-btn">File</button>
+          <div id="dropdown-file" class="top-menu-dropdown hidden absolute top-full left-0 mt-1.5 w-56 py-1.5 px-1 z-[60] text-[11.5px] font-sans">
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-new-file">
+              <span class="flex items-center gap-2"><i data-lucide="file-plus" class="w-3.5 h-3.5 text-sky-400"></i> <span data-i18n="item_new_file">New File</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+N</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-new-folder">
+              <span class="flex items-center gap-2"><i data-lucide="folder-plus" class="w-3.5 h-3.5 text-amber-400"></i> <span data-i18n="item_new_folder">New Folder</span></span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-new-project">
+              <span class="flex items-center gap-2"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i> <span data-i18n="item_new_project">Create New Project...</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+Shift+N</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-open-workspace">
+              <span class="flex items-center gap-2"><i data-lucide="folder-open" class="w-3.5 h-3.5 text-amber-400"></i> <span data-i18n="item_open_workspace">Open Workspace...</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+O</span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-save-file">
+              <span class="flex items-center gap-2"><i data-lucide="save" class="w-3.5 h-3.5 text-emerald-400"></i> <span data-i18n="item_save_file">Save File</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+S</span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-settings">
+              <span class="flex items-center gap-2"><i data-lucide="settings" class="w-3.5 h-3.5 text-zinc-400"></i> <span data-i18n="item_settings">Settings</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+,</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Edit -->
+        <div class="relative">
+          <button id="menu-edit" data-i18n="menu_edit" class="menu-nav-btn">Edit</button>
+          <div id="dropdown-edit" class="top-menu-dropdown hidden absolute top-full left-0 mt-1.5 w-56 py-1.5 px-1 z-[60] text-[11.5px] font-sans">
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-edit-undo">
+              <span data-i18n="item_undo">Undo</span><span class="text-[10px] text-zinc-500 font-mono">Ctrl+Z</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-edit-redo">
+              <span data-i18n="item_redo">Redo</span><span class="text-[10px] text-zinc-500 font-mono">Ctrl+Y</span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-edit-inline">
+              <span class="flex items-center gap-2"><i data-lucide="pencil" class="w-3.5 h-3.5 text-sky-400"></i> <span data-i18n="item_inline_ai">Inline AI Edit</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+I</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-edit-format">
+              <span class="flex items-center gap-2"><i data-lucide="align-left" class="w-3.5 h-3.5 text-zinc-400"></i> <span data-i18n="item_format_doc">Format Document</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Shift+Alt+F</span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-edit-find">
+              <span data-i18n="item_find_files">Find in Files</span><span class="text-[10px] text-zinc-500 font-mono">Ctrl+Shift+F</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- View -->
+        <div class="relative">
+          <button id="menu-view" data-i18n="menu_view" class="menu-nav-btn">View</button>
+          <div id="dropdown-view" class="top-menu-dropdown hidden absolute top-full left-0 mt-1.5 w-56 py-1.5 px-1 z-[60] text-[11.5px] font-sans">
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-view-command-palette">
+              <span class="flex items-center gap-2"><i data-lucide="terminal" class="w-3.5 h-3.5 text-indigo-400"></i> <span data-i18n="item_command_palette">Command Palette</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+Shift+P</span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-view-explorer">
+              <span data-i18n="item_explorer">File Explorer</span><span class="text-[10px] text-zinc-500 font-mono">Ctrl+B</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-view-search">
+              <span data-i18n="item_search">Search in Files</span><span class="text-[10px] text-zinc-500 font-mono">Ctrl+Shift+F</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-view-git">
+              <span data-i18n="item_source_control">Source Control</span><span class="text-[10px] text-zinc-500 font-mono">Ctrl+Shift+G</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-view-rules">
+              <span data-i18n="item_rules">Workspace Rules (.gemini)</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-view-sessions">
+              <span data-i18n="item_sessions">Chat History</span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-view-editor">
+              <span data-i18n="item_editor">Code Editor</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-view-terminal">
+              <span data-i18n="item_terminal">Terminal</span><span class="text-[10px] text-zinc-500 font-mono">Ctrl+`</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Git -->
+        <div class="relative">
+          <button id="menu-git" data-i18n="menu_git" class="menu-nav-btn">Git</button>
+          <div id="dropdown-git" class="top-menu-dropdown hidden absolute top-full left-0 mt-1.5 w-56 py-1.5 px-1 z-[60] text-[11.5px] font-sans">
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-git-panel">
+              <span class="flex items-center gap-2"><i data-lucide="git-branch" class="w-3.5 h-3.5 text-zinc-400"></i> <span data-i18n="item_git_changes">View Changes</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+Shift+G</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-git-ai-commit">
+              <span class="flex items-center gap-2"><i data-lucide="git-commit" class="w-3.5 h-3.5 text-sky-400"></i> <span data-i18n="item_git_ai_commit">Generate Commit Message</span></span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-git-commit">
+              <span class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> <span data-i18n="item_git_commit_all">Commit All Changes</span></span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-git-init">
+              <span class="flex items-center gap-2"><i data-lucide="git-pull-request" class="w-3.5 h-3.5 text-amber-400"></i> <span data-i18n="item_git_init">Initialize Git Repository</span></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal -->
+        <div class="relative">
+          <button id="menu-terminal" data-i18n="menu_terminal" class="menu-nav-btn">Terminal</button>
+          <div id="dropdown-terminal" class="top-menu-dropdown hidden absolute top-full left-0 mt-1.5 w-52 py-1.5 px-1 z-[60] text-[11.5px] font-sans">
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-term-open">
+              <span data-i18n="item_term_open">Open Terminal</span><span class="text-[10px] text-zinc-500 font-mono">Ctrl+`</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-term-clear">
+              <span data-i18n="item_term_clear">Clear Terminal</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-term-repair">
+              <span class="text-emerald-400 font-medium" data-i18n="item_term_repair">Autonomous Repair</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Help -->
+        <div class="relative">
+          <button id="menu-help" data-i18n="menu_help" class="menu-nav-btn">Help</button>
+          <div id="dropdown-help" class="top-menu-dropdown hidden absolute top-full left-0 mt-1.5 w-52 py-1.5 px-1 z-[60] text-[11.5px] font-sans">
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-help-shortcuts">
+              <span class="flex items-center gap-2"><i data-lucide="keyboard" class="w-3.5 h-3.5 text-sky-400"></i> <span>Keyboard Shortcuts</span></span>
+              <span class="text-[10px] text-zinc-500 font-mono">Ctrl+?</span>
+            </button>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-help-models">
+              <span class="flex items-center gap-2"><i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-400"></i> <span>Models &amp; Quota</span></span>
+            </button>
+            <div class="border-t border-white/[0.08] my-1"></div>
+            <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" id="item-help-about">
+              <span class="flex items-center gap-2"><i data-lucide="info" class="w-3.5 h-3.5 text-zinc-400"></i> <span>About GemCode</span></span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Center: Command Bar -->
+    <div class="flex-1 min-w-[140px] max-w-sm mx-2 overflow-hidden">
+      <div id="btn-quick-open" title="Quick Open &amp; Commands (Ctrl+P / Ctrl+Shift+P)" class="ide-command-bar px-3 flex items-center justify-between text-[11px] cursor-pointer overflow-hidden gap-2">
+        <div class="flex items-center space-x-2 truncate min-w-0">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 flex-shrink-0"></i>
+          <span class="truncate font-sans font-medium text-[11.5px]" id="header-workspace-label">No Workspace</span>
+        </div>
+        <div class="flex items-center gap-1 font-mono text-[9.5px] text-zinc-400 flex-shrink-0">
+          <span class="ide-kbd">Ctrl+P</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Layout Presets, Theme Toggle, 9Router Pill, Language, Panes & Window Controls -->
+    <div class="flex items-center space-x-1 flex-shrink-0">
+      <!-- Layout Preset Switcher -->
+      <div class="layout-preset-group hidden md:inline-flex" role="group" aria-label="Workspace Layout">
+        <button type="button" id="layout-preset-split" class="layout-preset-btn active" data-layout-preset="split" title="Split View (Sidebar + Agent + Workbench)">
+          <i data-lucide="columns-3" class="w-3 h-3"></i>
+          <span>Split</span>
+        </button>
+        <button type="button" id="layout-preset-focus" class="layout-preset-btn" data-layout-preset="focus" title="Focus Chat Mode">
+          <i data-lucide="message-square" class="w-3 h-3"></i>
+          <span>Focus</span>
+        </button>
+        <button type="button" id="layout-preset-workbench" class="layout-preset-btn" data-layout-preset="workbench" title="Agent + Workbench Split">
+          <i data-lucide="panel-right" class="w-3 h-3"></i>
+          <span>Build</span>
+        </button>
+        <button type="button" id="layout-preset-zen" class="layout-preset-btn" data-layout-preset="zen" title="Zen Mode (Agent Only, Hide Rail & Side Panels)">
+          <i data-lucide="maximize-2" class="w-3 h-3"></i>
+          <span>Zen</span>
+        </button>
+      </div>
+
+      <!-- 9Router Gateway Status Pill -->
+      <button id="btn-header-9router" type="button" title="Open 9Router Multi-Provider Gateway & RTK Saver" class="router-pill-btn hidden sm:inline-flex font-mono">
+        <span id="header-router-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span>9Router</span>
+        <span id="header-router-rtk-badge" class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.06] font-mono">RTK On</span>
+      </button>
+
+      <!-- 12 Theme Packs Popover Trigger -->
+      <div class="relative">
+        <button id="btn-header-theme" type="button" title="Choose Theme Pack (12 Themes)" aria-label="Choose Theme Pack" aria-haspopup="true" aria-expanded="false" class="matte-icon-btn border border-white/[0.08]">
+          <i id="header-theme-icon" data-lucide="sun" class="w-3.5 h-3.5"></i>
+        </button>
+        <div id="popover-theme-packs" class="theme-popover-panel hidden absolute top-full right-0 mt-1.5 z-[65]" role="menu" aria-label="Theme Packs"></div>
+      </div>
+
+      <!-- Language Quick Switcher -->
+      <div class="relative">
+        <button id="btn-quick-lang" title="Switch Language / Ganti Bahasa" class="matte-btn-secondary px-2 py-1 flex items-center gap-1 text-[11px]">
+          <i data-lucide="languages" class="w-3.5 h-3.5 text-zinc-400"></i>
+          <span id="quick-lang-label" class="font-medium font-mono">ID</span>
+          <i data-lucide="chevron-down" class="w-2.5 h-2.5 text-zinc-500"></i>
+        </button>
+        <div id="dropdown-quick-lang" class="top-menu-dropdown hidden absolute top-full right-0 mt-1.5 w-44 py-1.5 px-1 z-[60] text-[11.5px] font-sans">
+          <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" data-lang="id">
+            <span>Indonesia</span><span class="text-[10px] text-zinc-500 font-mono">ID</span>
+          </button>
+          <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" data-lang="en">
+            <span>English</span><span class="text-[10px] text-zinc-500 font-mono">EN</span>
+          </button>
+          <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" data-lang="zh">
+            <span>简体中文</span><span class="text-[10px] text-zinc-500 font-mono">ZH</span>
+          </button>
+          <button class="menu-item flex items-center justify-between w-full px-2.5 py-1.5" data-lang="ja">
+            <span>日本語</span><span class="text-[10px] text-zinc-500 font-mono">JA</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="toggle-explorer-btn" title="Toggle Side Panel (Ctrl+B)" aria-label="Toggle Left Sidebar" class="matte-icon-btn">
+        <i data-lucide="sidebar" class="w-3.5 h-3.5"></i>
+      </button>
+      <button id="toggle-inspector-btn" title="Toggle Workbench Pane" aria-label="Toggle Right Workbench" class="matte-icon-btn">
+        <i data-lucide="panel-right" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <button id="btn-stop-agent" style="display: none;" class="ml-1 px-2.5 py-1 bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-[11px] font-semibold rounded flex items-center gap-1.5 transition">
+        <i data-lucide="square" class="w-2.5 h-2.5 fill-current"></i>
+        <span>Stop</span>
+      </button>
+
+      <!-- Windows / Linux Native-Style Window Controls (shown only inside Electron on non-macOS) -->
+      <div id="ide-window-controls" class="ide-window-controls hidden" aria-label="Window Controls">
+        <button id="win-btn-min" type="button" class="ide-win-btn" title="Minimize" aria-label="Minimize Window">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="1" y1="6" x2="11" y2="6"/></svg>
+        </button>
+        <button id="win-btn-max" type="button" class="ide-win-btn" title="Maximize / Restore" aria-label="Maximize or Restore Window">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="9" height="9"/></svg>
+        </button>
+        <button id="win-btn-close" type="button" class="ide-win-btn ide-win-btn-close" title="Close" aria-label="Close Window">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN WORKSPACE BODY ================= -->
+  <div class="flex-1 flex overflow-hidden relative matte-shell-body">
+
+    <!-- Activity Rail -->
+    <aside class="ide-activity-bar flex flex-col items-center gap-1.5 z-20 flex-shrink-0 overflow-y-auto no-scrollbar" aria-label="Primary Navigation">
+      <!-- Group 1: Workspace -->
+      <button id="act-btn-projects" title="Projects & Chats" data-i18n-title="act_projects" class="act-btn active">
+        <i data-lucide="folders" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-explorer" title="Files Explorer" data-i18n-title="act_explorer" class="act-btn">
+        <i data-lucide="folder-tree" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-search" title="Search & Replace (Ctrl+Shift+F)" data-i18n-title="act_search" class="act-btn">
+        <i data-lucide="search" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-git" title="Source Control (Ctrl+Shift+G)" data-i18n-title="act_git" class="act-btn relative">
+        <i data-lucide="git-branch" class="w-4 h-4"></i>
+        <span id="git-status-badge" class="hidden absolute -top-0.5 -right-0.5 bg-amber-400 text-zinc-950 text-[8.5px] min-w-[14px] h-3.5 px-1 rounded-full flex items-center justify-center font-bold">0</span>
+      </button>
+
+      <div class="act-divider"></div>
+
+      <!-- Group 2: AI Intelligence & Gateway -->
+      <button id="act-btn-rules" title="Workspace Rules (.gemini)" data-i18n-title="act_rules" class="act-btn">
+        <i data-lucide="shield-check" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-specs" title="Spec-Driven Dev (.specs)" data-i18n-title="act_specs" class="act-btn">
+        <i data-lucide="list-checks" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-skills" title="Skills Library" data-i18n-title="act_skills" class="act-btn">
+        <i data-lucide="zap" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-mcp" title="Hooks & MCP Servers" data-i18n-title="act_mcp" class="act-btn">
+        <i data-lucide="plug" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-router" title="9Router Gateway & RTK Saver" class="act-btn relative">
+        <i data-lucide="network" class="w-4 h-4"></i>
+        <span id="act-router-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1.5 right-1.5"></span>
+      </button>
+
+      <div class="act-divider"></div>
+
+      <!-- Group 3: Quick Actions & Workbench -->
+      <button id="act-btn-new-project" title="Create New Project" data-i18n-title="act_new_project" class="act-btn">
+        <i data-lucide="folder-plus" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-open-workspace" title="Open Workspace (Ctrl+O)" data-i18n-title="act_open_workspace" class="act-btn">
+        <i data-lucide="folder-open" class="w-4 h-4"></i>
+      </button>
+      <button id="act-btn-artifacts" title="Artifacts & Diffs" data-i18n-title="act_artifacts" class="act-btn relative">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span id="artifact-count-badge" style="display: none;" class="absolute -top-0.5 -right-0.5 bg-sky-400 text-zinc-950 text-[8.5px] min-w-[14px] h-3.5 px-1 rounded-full flex items-center justify-center font-bold">0</span>
+      </button>
+      <button id="act-btn-terminal" title="Integrated Terminal" data-i18n-title="act_terminal" class="act-btn">
+        <i data-lucide="terminal" class="w-4 h-4"></i>
+      </button>
+
+      <div class="flex-1 min-h-2"></div>
+
+      <button id="act-btn-settings" title="Settings (Ctrl+,)" data-i18n-title="act_settings" class="act-btn">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+      </button>
+    </aside>
+
+    <!-- Column 1: Left Sidebar Panel -->
+    <div id="side-panel" class="w-64 flex flex-col flex-shrink-0 min-w-[190px] max-w-[450px]">
+      
+      <!-- Panel 0: Projects & Sessions Hub -->
+      <div id="panel-projects" class="flex-1 flex flex-col overflow-hidden">
+        <div class="matte-panel-header text-xs font-semibold">
+          <span class="flex items-center gap-2 font-sans" data-i18n="heading_projects">Projects</span>
+          <div class="flex items-center space-x-0.5">
+            <button id="btn-projects-bulk-mode" type="button" title="Select Multiple Sessions to Delete" aria-label="Select Multiple Sessions" class="matte-icon-btn"><i data-lucide="check-square" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-projects-new" title="New Project" class="matte-icon-btn"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-projects-open" title="Open Workspace..." class="matte-icon-btn"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-projects-refresh" title="Refresh Projects" class="matte-icon-btn"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+        <div id="projects-bulk-bar" class="hidden px-2.5 py-1.5 border-b border-white/[0.08] matte-inset-well flex items-center justify-between gap-1.5 text-[10.5px] font-mono">
+          <span id="projects-bulk-count" class="text-zinc-300">0 selected</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-projects-bulk-delete" type="button" class="px-2 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 disabled:opacity-40" disabled>Delete</button>
+            <button id="btn-projects-bulk-cancel" type="button" class="matte-btn-secondary px-2 py-0.5 text-[10px]">Cancel</button>
+          </div>
+        </div>
+        <div class="p-2 border-b border-white/[0.08]">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-2"></i>
+            <input id="input-filter-projects" type="text" placeholder="Filter projects & sessions..." data-i18n-placeholder="filter_projects_ph" class="matte-input w-full text-[11.5px] pl-8 pr-2.5 py-1.5 font-sans">
+          </div>
+          <div id="projects-search-hits" class="hidden mt-1.5 space-y-1 max-h-36 overflow-y-auto text-[11px]"></div>
+        </div>
+        <div id="projects-tree-container" class="flex-1 overflow-y-auto p-1.5 space-y-0.5 text-[12px] select-none">
+          <div class="text-zinc-500 p-2 text-[11px]">Loading projects...</div>
+        </div>
+      </div>
+
+      <!-- Panel 1: File Explorer -->
+      <div id="panel-explorer" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-panel-header text-xs font-semibold">
+          <span class="font-sans">Files</span>
+          <div class="flex items-center space-x-0.5">
+            <button id="btn-tree-new-file" title="New File" class="matte-icon-btn"><i data-lucide="file-plus" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-tree-new-folder" title="New Folder" class="matte-icon-btn"><i data-lucide="folder-plus" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-tree-open-ws" title="Open Workspace..." class="matte-icon-btn"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-collapse-all" title="Collapse All Folders" class="matte-icon-btn"><i data-lucide="chevrons-down-up" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-expand-all" title="Expand All Folders" class="matte-icon-btn"><i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-refresh-tree" title="Refresh files" class="matte-icon-btn"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-tree-close-ws" title="Close Workspace" class="matte-icon-btn hover:text-rose-400"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+        <div class="p-2 border-b border-white/[0.08]">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-2"></i>
+            <input id="tree-search-input" type="text" placeholder="Filter files..." class="matte-input w-full text-[11.5px] pl-8 pr-2.5 py-1.5 font-sans">
+          </div>
+        </div>
+        <div id="inline-create-container" class="hidden px-2.5 py-2 border-b border-white/[0.08] matte-inset-well flex items-center gap-1.5">
+          <span id="inline-create-icon-wrap" class="flex items-center flex-shrink-0"><i data-lucide="file" id="inline-create-icon" class="w-3.5 h-3.5 text-sky-400"></i></span>
+          <input id="inline-create-input" type="text" placeholder="filename.ext" class="matte-input flex-1 px-2 py-1 text-xs font-mono">
+          <button id="btn-inline-create-cancel" title="Cancel" class="matte-icon-btn"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <div id="explorer-empty-box" class="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3">
+          <div class="w-11 h-11 rounded-xl matte-card flex items-center justify-center text-zinc-400">
+            <i data-lucide="folder-x" class="w-5 h-5"></i>
+          </div>
+          <div class="text-xs font-semibold font-sans" data-i18n="explorer_empty_title">No Workspace Opened</div>
+          <p class="text-[11.5px] text-zinc-400 max-w-xs font-sans" data-i18n="explorer_empty_desc">Select a project or session from the Projects panel, or open a folder to start coding.</p>
+          <div class="flex flex-col gap-2 w-full max-w-xs pt-1">
+            <button id="btn-empty-open-folder" type="button" class="matte-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> <span data-i18n="item_open_workspace">Open Workspace...</span>
+            </button>
+            <button id="btn-empty-new-proj" type="button" class="matte-btn-primary w-full py-1.5 text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> <span data-i18n="item_new_project">Create New Project...</span>
+            </button>
+          </div>
+        </div>
+        <div id="file-tree-container" class="hidden flex-1 overflow-y-auto p-1.5 text-xs font-mono space-y-0.5 select-text">
+          <div class="text-zinc-500 p-2 italic text-[11px]">Loading files...</div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Global Search & Replace -->
+      <div id="panel-search" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-panel-header text-xs font-semibold">
+          <span class="font-sans" data-i18n="search_workspace_title">Search Workspace</span>
+          <span id="search-stats" class="text-[10.5px] text-zinc-400 font-mono" data-i18n="search_zero_results">0 results</span>
+        </div>
+        <div class="p-2.5 space-y-2 border-b border-white/[0.08]">
+          <div class="relative">
+            <input id="search-query-input" type="text" placeholder="Search in files..." data-i18n-placeholder="search_in_files_ph" class="matte-input w-full text-xs pl-2.5 pr-12 py-1.5 font-sans">
+            <button id="btn-clear-search" class="absolute right-6 top-2 text-zinc-500 hover:text-zinc-300" title="Clear"><i data-lucide="x" class="w-3 h-3"></i></button>
+            <button id="btn-search-go" class="absolute right-2 top-2 text-zinc-400 hover:text-white" title="Search"><i data-lucide="arrow-right" class="w-3 h-3"></i></button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="search-replace-input" type="text" placeholder="Replace with..." class="matte-input flex-1 text-xs px-2.5 py-1.5 font-sans">
+            <button id="btn-replace-preview" type="button" title="Preview Replace Matches" class="matte-btn-secondary px-2 py-1 text-[10.5px] font-mono">Preview</button>
+            <button id="btn-replace-apply" type="button" title="Replace in Matching Files" class="matte-btn-primary px-2.5 py-1 text-[10.5px] font-mono">Replace</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="search-pattern-input" type="text" placeholder="Include (e.g. *.py, *.js)" data-i18n-placeholder="search_include_ph" class="matte-input flex-1 text-[10.5px] px-2 py-1 font-mono">
+            <label class="flex items-center gap-1 text-[10.5px] font-mono text-zinc-400 cursor-pointer select-none" title="Case Sensitive">
+              <input id="search-case-sensitive" type="checkbox" class="rounded accent-sky-400"> Aa
+            </label>
+            <label class="flex items-center gap-1 text-[10.5px] font-mono text-zinc-400 cursor-pointer select-none" title="Use Regex">
+              <input id="search-use-regex" type="checkbox" class="rounded accent-sky-400"> .*
+            </label>
+          </div>
+        </div>
+        <div id="search-results-container" class="flex-1 overflow-y-auto p-1.5 text-xs font-mono select-text">
+          <div class="text-zinc-500 p-3 italic text-[11px]" data-i18n="search_type_query">Type query and press Enter to search</div>
+        </div>
+      </div>
+
+      <!-- Panel 3: Source Control (Git) -->
+      <div id="panel-git" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-panel-header text-xs font-semibold">
+          <span class="flex items-center gap-1.5 font-sans">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5 text-zinc-400"></i>
+            <span id="git-panel-branch">main</span>
+          </span>
+          <button id="btn-git-refresh" title="Refresh Git Status" class="matte-icon-btn"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <div class="flex-1 flex flex-col p-2.5 space-y-2.5 overflow-y-auto">
+          <div id="git-not-init-box" class="hidden matte-card p-3.5 text-center space-y-2.5">
+            <p class="text-[11.5px] text-zinc-400 font-sans">No Git repository initialized.</p>
+            <button id="btn-git-init-repo" class="matte-btn-primary w-full py-1.5 text-xs">Initialize Repository</button>
+          </div>
+          <div id="git-active-box" class="space-y-2.5">
+            <div class="flex items-center gap-1.5">
+              <select id="git-branch-select" title="Switch Git Branch" class="matte-input flex-1 text-[11.5px] px-2 py-1.5 font-mono">
+                <option value="main">main</option>
+              </select>
+              <button id="btn-git-new-branch" type="button" title="Create & Switch New Branch" class="matte-btn-secondary px-2.5 py-1.5 text-[11px] flex items-center gap-1">
+                <i data-lucide="git-branch-plus" class="w-3.5 h-3.5 text-indigo-400"></i>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-1 text-[10.5px] font-mono">
+              <div class="flex items-center gap-1">
+                <button id="btn-git-fetch" type="button" title="Git Fetch" class="matte-btn-ghost px-1.5 py-0.5 text-[10.5px] flex items-center gap-1">Fetch</button>
+                <button id="btn-git-pull" type="button" title="Git Pull (--ff-only)" class="matte-btn-ghost px-1.5 py-0.5 text-[10.5px] flex items-center gap-1">Pull</button>
+                <button id="btn-git-push" type="button" title="Git Push" class="matte-btn-ghost px-1.5 py-0.5 text-[10.5px] flex items-center gap-1">Push</button>
+              </div>
+              <span id="git-ahead-behind-pill" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.06] text-zinc-400">0↑ 0↓</span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-zinc-400 font-mono uppercase tracking-wider">Commit Message</span>
+                <button id="btn-ai-gen-commit" class="matte-btn-ghost px-1.5 py-0.5 text-[10.5px] flex items-center gap-1">
+                  <i data-lucide="sparkles" class="w-3 h-3 text-sky-400"></i> Generate
+                </button>
+              </div>
+              <textarea id="git-commit-msg-input" rows="2" placeholder="Conventional commit message..." class="matte-input w-full p-2 text-xs font-sans resize-none"></textarea>
+              <button id="btn-git-commit-submit" class="matte-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5">
+                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Commit Changes
+              </button>
+            </div>
+            <div id="git-staged-section" class="hidden border-t border-white/[0.08] pt-2.5">
+              <div class="flex items-center justify-between text-[11px] font-sans text-zinc-400 mb-1.5">
+                <span class="flex items-center gap-1.5">
+                  <span>Staged</span>
+                  <span id="git-staged-count" class="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">0</span>
+                </span>
+                <button id="btn-git-unstage-all" type="button" title="Unstage All" class="matte-btn-ghost px-1.5 py-0.5 text-[10px]">Unstage All</button>
+              </div>
+              <div id="git-staged-list" class="space-y-0.5 font-mono text-xs max-h-40 overflow-y-auto"></div>
+            </div>
+            <div class="border-t border-white/[0.08] pt-2.5">
+              <div class="flex items-center justify-between text-[11px] font-sans text-zinc-400 mb-1.5">
+                <span class="flex items-center gap-1.5">
+                  <span>Changes</span>
+                  <span id="git-changes-count" class="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.06]">0</span>
+                </span>
+                <button id="btn-git-stage-all" type="button" title="Stage All Changes" class="matte-btn-ghost px-1.5 py-0.5 text-[10px]">Stage All</button>
+              </div>
+              <div id="git-files-list" class="space-y-0.5 font-mono text-xs max-h-64 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 4: Workspace Rules -->
+      <div id="panel-rules" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-panel-header text-xs font-semibold">
+          <span class="flex items-center gap-1.5 font-sans">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-400"></i> Workspace Rules
+          </span>
+          <button id="btn-save-rules" class="matte-btn-primary px-2.5 py-1 text-[10.5px] flex items-center gap-1">
+            <i data-lucide="save" class="w-3 h-3"></i> Save
+          </button>
+        </div>
+        <div class="p-2.5 space-y-2.5 flex-1 flex flex-col">
+          <p class="text-[11px] text-zinc-400 font-sans leading-relaxed">Rules in <code class="font-mono text-[10.5px]">.gemini/rules.md</code> steer agent architecture and coding style.</p>
+          <div class="flex items-center gap-1.5">
+            <select id="rules-preset-select" class="matte-input flex-1 text-[11px] px-2 py-1.5 font-sans">
+              <option value="">-- Template Panduan --</option>
+              <option value="python">Python (PEP 8, Type Annotations, Pytest)</option>
+              <option value="typescript">TypeScript &amp; React (Strict, Functional, Tailwind)</option>
+              <option value="cpp">Modern C / C++ (C++20, RAII, Memory Safe)</option>
+              <option value="indonesian">Standar Bahasa Indonesia (Detail &amp; Rapi)</option>
+              <option value="minimal">Minimalist &amp; High-Performance</option>
+            </select>
+            <button id="btn-apply-rules-preset" class="matte-btn-secondary px-2.5 py-1.5 text-[11px] flex items-center gap-1" title="Terapkan preset ke editor">
+              <i data-lucide="wand-2" class="w-3 h-3 text-indigo-400"></i> Apply
+            </button>
+          </div>
+          <textarea id="rules-content-input" placeholder="e.g. Always write code with type annotations..." class="matte-input flex-1 w-full p-2.5 text-xs font-mono resize-none leading-relaxed"></textarea>
+          <div class="pt-2 border-t border-white/[0.08] space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10.5px] font-semibold font-sans text-zinc-300 flex items-center gap-1">
+                <i data-lucide="brain" class="w-3 h-3 text-emerald-400"></i> Project Memory
+              </span>
+              <div class="flex items-center gap-1">
+                <button id="btn-refresh-memory" type="button" title="Reload .gemini/project_memory.md" class="matte-icon-btn"><i data-lucide="refresh-cw" class="w-3 h-3"></i></button>
+                <button id="btn-save-memory" type="button" title="Save Project Memory" class="matte-btn-secondary px-2 py-0.5 text-[10px]">Save</button>
+              </div>
+            </div>
+            <textarea id="memory-content-input" rows="4" placeholder="Persistent project learnings (.gemini/project_memory.md)..." class="matte-input w-full p-2 text-[11px] font-mono resize-none leading-relaxed"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 5: Spec-Driven Development & AST Repo Map -->
+      <div id="panel-specs" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-panel-header text-xs font-semibold">
+          <span class="flex items-center gap-1.5 font-sans">
+            <i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-400"></i> Specs &amp; Map
+          </span>
+          <div class="flex items-center gap-1">
+            <button id="btn-view-repomap" title="View AST Repo Map" class="matte-btn-secondary px-2 py-0.5 text-[10px] font-mono">AST Map</button>
+            <button id="btn-new-spec" class="matte-btn-primary px-2 py-0.5 text-[10px] flex items-center gap-1">
+              <i data-lucide="plus" class="w-3 h-3"></i> New
+            </button>
+          </div>
+        </div>
+        <div id="new-spec-form" class="hidden p-2.5 border-b border-white/[0.08] matte-inset-well space-y-2">
+          <input id="input-spec-title" type="text" placeholder="Feature name (e.g. auth-jwt)" class="matte-input w-full px-2.5 py-1.5 text-xs font-mono">
+          <textarea id="input-spec-desc" rows="2" placeholder="Describe feature requirements..." class="matte-input w-full p-2 text-xs font-sans resize-none"></textarea>
+          <div class="flex items-center justify-end gap-1.5">
+            <button id="btn-cancel-spec" class="matte-btn-secondary px-2.5 py-1 text-[10.5px]">Cancel</button>
+            <button id="btn-generate-spec" class="matte-btn-primary px-2.5 py-1 text-[10.5px] flex items-center gap-1">
+              <i data-lucide="file-plus" class="w-3 h-3"></i> Generate
+            </button>
+          </div>
+        </div>
+        <div class="p-2.5 border-b border-white/[0.08] space-y-2">
+          <select id="select-spec-slug" class="matte-input w-full text-xs px-2.5 py-1.5 font-mono">
+            <option value="">-- No specs yet (click + New) --</option>
+          </select>
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1">
+              <button id="btn-spec-tab-requirements" class="spec-stage-btn active">Req</button>
+              <button id="btn-spec-tab-design" class="spec-stage-btn">Design</button>
+              <button id="btn-spec-tab-tasks" class="spec-stage-btn">Tasks</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="btn-spec-autopilot" title="Run unchecked tasks sequentially" class="px-2 py-0.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-md text-[10px] font-mono">Autopilot</button>
+              <button id="btn-save-spec-stage" class="matte-btn-secondary px-2 py-0.5 text-[10px] flex items-center gap-1">
+                <i data-lucide="save" class="w-2.5 h-2.5"></i> Save
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="spec-tasks-checklist" class="hidden max-h-48 overflow-y-auto p-2 space-y-1 border-b border-white/[0.08] matte-inset-well"></div>
+        <textarea id="spec-stage-editor" placeholder="Select or create a Spec to view Requirements, Design, and Tasks..." class="flex-1 w-full bg-transparent p-2.5 text-[11.5px] font-mono outline-none resize-none leading-relaxed"></textarea>
+      </div>
+
+      <!-- Panel 6: Agent Hooks & MCP Client -->
+      <div id="panel-mcp" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-panel-header text-xs font-semibold">
+          <span class="flex items-center gap-1.5 font-sans">
+            <i data-lucide="plug" class="w-3.5 h-3.5 text-sky-400"></i> Hooks &amp; MCP
+          </span>
+          <div class="flex items-center gap-1">
+            <button id="btn-ext-tab-hooks" class="spec-stage-btn active">Hooks</button>
+            <button id="btn-ext-tab-mcp" class="spec-stage-btn">MCP</button>
+          </div>
+        </div>
+        <div id="ext-hooks-view" class="flex-1 flex flex-col overflow-hidden p-2.5 space-y-2.5">
+          <div class="matte-card p-2.5 space-y-2">
+            <input id="input-hook-name" type="text" placeholder="Hook name (e.g. Auto Pytest)" class="matte-input w-full px-2.5 py-1 text-[11px]">
+            <div class="flex gap-1.5">
+              <select id="select-hook-event" class="matte-input flex-1 px-2 py-1 text-[10.5px] font-mono">
+                <option value="on_file_save">on_file_save</option>
+                <option value="on_agent_finish">on_agent_finish</option>
+              </select>
+              <input id="input-hook-pattern" type="text" value="*.py" placeholder="*.py" class="matte-input w-16 px-2 py-1 text-[10.5px] font-mono">
+            </div>
+            <input id="input-hook-cmd" type="text" placeholder="Command (e.g. python -m py_compile {{file}})" class="matte-input w-full px-2.5 py-1 text-[11px] font-mono">
+            <div class="flex justify-between gap-1 pt-0.5">
+              <button id="btn-test-hooks" class="matte-btn-secondary px-2.5 py-1 text-[10.5px]">Test Save</button>
+              <button id="btn-add-hook" class="matte-btn-primary px-2.5 py-1 text-[10.5px]">+ Add Hook</button>
+            </div>
+          </div>
+          <div id="hooks-list-container" class="flex-1 overflow-y-auto space-y-1.5 text-xs">
+            <div class="text-zinc-500 text-[11px] italic p-2">No hooks configured yet.</div>
+          </div>
+        </div>
+        <div id="ext-mcp-view" class="hidden flex-1 flex flex-col overflow-hidden p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] text-zinc-400 font-mono">.gemini/mcp_config.json</span>
+            <div class="flex gap-1">
+              <button id="btn-reload-mcp" class="matte-btn-secondary px-2 py-0.5 text-[10.5px]">Reload</button>
+              <button id="btn-save-mcp" class="matte-btn-primary px-2.5 py-0.5 text-[10.5px]">Connect</button>
+            </div>
+          </div>
+          <div id="mcp-servers-list" class="max-h-36 overflow-y-auto space-y-1 text-[11px]"></div>
+          <textarea id="mcp-config-textarea" spellcheck="false" class="matte-input flex-1 w-full p-2.5 text-[10.5px] font-mono resize-none leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <!-- Panel 7: Skills Library -->
+      <div id="panel-skills" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-panel-header text-xs font-semibold">
+          <span class="flex items-center gap-1.5 font-sans">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i> Skills &amp; Workflows
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-toggle-create-skill" type="button" title="Create Custom Workspace Skill" class="matte-btn-secondary px-2 py-0.5 text-[10px] font-mono flex items-center gap-1">
+              <i data-lucide="plus" class="w-3 h-3"></i><span>New</span>
+            </button>
+            <span id="skills-count-badge" class="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.08] font-mono text-[9.5px]">10 Skills</span>
+          </div>
+        </div>
+        <div id="create-skill-form" class="hidden p-2.5 border-b border-white/[0.08] matte-inset-well space-y-1.5 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[11px]">New Custom Skill</span>
+            <button id="btn-cancel-create-skill" type="button" class="matte-icon-btn" title="Cancel"><i data-lucide="x" class="w-3 h-3"></i></button>
+          </div>
+          <input id="input-new-skill-id" type="text" placeholder="Skill ID (e.g. api-audit)" class="matte-input w-full px-2 py-1 text-[11px] font-mono">
+          <input id="input-new-skill-title" type="text" placeholder="Display Title" class="matte-input w-full px-2 py-1 text-[11px]">
+          <input id="input-new-skill-desc" type="text" placeholder="Short description" class="matte-input w-full px-2 py-1 text-[11px]">
+          <textarea id="input-new-skill-prompt" rows="3" placeholder="Prompt template / SOP instructions..." class="matte-input w-full px-2 py-1 text-[11px] font-mono resize-none"></textarea>
+          <button id="btn-save-new-skill" type="button" class="matte-btn-primary w-full py-1 text-[11px]">Save Custom Skill</button>
+        </div>
+        <div class="p-2 border-b border-white/[0.08]">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-2"></i>
+            <input id="skills-search-input" type="text" placeholder="Search skills (/goal, /plan)..." class="matte-input w-full text-[11.5px] pl-8 pr-2.5 py-1.5 font-sans">
+          </div>
+        </div>
+        <div id="skills-list-container" class="flex-1 overflow-y-auto p-2 space-y-1.5 text-xs select-text">
+          <div class="text-zinc-500 p-2 italic text-[11px]">Loading skills...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Draggable Splitter 1 -->
+    <div id="resizer-left" class="resizer-x"></div>
+
+    <!-- Column 2: Center Agent Conversation Canvas -->
+    <main class="flex-1 flex flex-col matte-main-column min-w-0 overflow-hidden relative">
+      
+      <!-- Agent Control Bar -->
+      <div class="matte-bar-header px-3 flex items-center justify-between text-xs flex-shrink-0 z-30 gap-2 select-none">
+        <div class="flex items-center space-x-2 flex-shrink-0 min-w-0">
+          <span class="w-2 h-2 rounded-full flex-shrink-0" style="background: var(--accent-primary);"></span>
+          <span class="font-mono text-zinc-400 text-[10.5px] uppercase tracking-wider flex-shrink-0" data-i18n="agent_label">AGENT</span>
+          <select id="chat-model-select" class="matte-input text-[11.5px] font-sans rounded-lg px-2.5 py-1 cursor-pointer max-w-[195px] truncate flex-shrink-0">
+            <optgroup label="Gemini Models">
+              <option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+              <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+              <option value="gemini-3.7-flash">gemini-3.7-flash</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+              <option value="gemini-flash-latest">gemini-flash-latest</option>
+            </optgroup>
+            <optgroup id="chat-model-router-group" label="9Router Combos">
+              <option value="combo/smart-3tier">combo/smart-3tier</option>
+              <option value="combo/free-unlimited">combo/free-unlimited</option>
+              <option value="combo/round-robin">combo/round-robin</option>
+              <option value="combo/local-first">combo/local-first</option>
+            </optgroup>
+          </select>
+
+          <!-- Reasoning Thinking Budget -->
+          <div class="relative">
+            <button id="btn-speed-toggle" title="Thinking Budget (0 / 1024 / 4096 tokens)" class="chat-toolbar-btn">
+              <span id="speed-icon-wrap" class="flex items-center flex-shrink-0"><i data-lucide="zap" id="speed-icon" class="w-3.5 h-3.5 text-amber-400"></i></span>
+              <span id="speed-label" class="font-mono text-[10.5px]">0</span>
+            </button>
+            <div id="dropdown-speed" class="top-menu-dropdown hidden absolute top-full left-0 mt-1.5 w-48 py-1.5 px-1 z-[60] text-[11.5px] font-sans">
+              <button class="speed-opt menu-item flex items-center justify-between w-full px-2.5 py-1.5" data-budget="0">
+                <span class="flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i> <span>Thinking Off</span></span>
+                <span class="text-[9.5px] text-zinc-500 font-mono">0</span>
+              </button>
+              <button class="speed-opt menu-item flex items-center justify-between w-full px-2.5 py-1.5" data-budget="1024">
+                <span class="flex items-center gap-1.5"><i data-lucide="brain" class="w-3.5 h-3.5 text-sky-400"></i> <span>Low Thinking</span></span>
+                <span class="text-[9.5px] text-zinc-500 font-mono">1024</span>
+              </button>
+              <button class="speed-opt menu-item flex items-center justify-between w-full px-2.5 py-1.5" data-budget="4096">
+                <span class="flex items-center gap-1.5"><i data-lucide="microscope" class="w-3.5 h-3.5 text-indigo-400"></i> <span>Deep Thinking</span></span>
+                <span class="text-[9.5px] text-zinc-500 font-mono">4096</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-1.5 flex-shrink-0">
+          <button id="btn-clear-chat" title="New Chat Session (Ctrl+N)" class="chat-toolbar-btn chat-toolbar-btn-primary">
+            <i data-lucide="plus" class="w-3.5 h-3.5 flex-shrink-0"></i>
+            <span class="text-[11px]" data-i18n="btn_new_chat">New Chat</span>
+          </button>
+          <button id="btn-undo-turn" type="button" title="Undo Perintah Terakhir (Ctrl+Shift+Z)" class="chat-toolbar-btn disabled:opacity-40" disabled>
+            <i data-lucide="undo-2" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span class="hidden sm:inline">Undo</span>
+          </button>
+          <button id="btn-checkpoints" title="Workspace Snapshots & 1-Click Rollback" class="chat-toolbar-btn px-2">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-sky-400"></i>
+          </button>
+          <button id="btn-compact-context" title="Compact Context Window (/compact)" class="chat-toolbar-btn px-2">
+            <i data-lucide="archive" class="w-3.5 h-3.5 text-indigo-400"></i>
+          </button>
+          <button id="btn-toggle-chat-search" type="button" title="Search in Current Chat" aria-label="Search in Current Chat" class="chat-toolbar-btn px-2">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400"></i>
+          </button>
+          <button id="btn-export-chat" title="Export Chat Transcript (.md)" class="chat-toolbar-btn px-2">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+          </button>
+          <button id="btn-quota-status" title="Status Model & Quota" class="chat-toolbar-btn">
+            <span id="quota-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
+            <span id="quota-status-text" class="truncate max-w-[68px] font-mono text-[10.5px]" data-i18n="status_ready">Ready</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- In-Chat Search Bar -->
+      <div id="chat-search-bar" class="hidden px-4 py-1.5 matte-subbar flex items-center gap-1.5 z-20">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 flex-shrink-0"></i>
+        <input id="input-chat-search" type="text" placeholder="Search in this chat (Enter / Shift+Enter)..." class="matte-input flex-1 px-2.5 py-1 text-[11.5px] font-sans">
+        <span id="chat-search-count" class="text-[10px] font-mono text-zinc-400 flex-shrink-0 min-w-[38px] text-center"></span>
+        <button id="btn-chat-search-prev" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match" class="matte-icon-btn"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+        <button id="btn-chat-search-next" type="button" title="Next match (Enter)" aria-label="Next match" class="matte-icon-btn"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+        <button id="btn-close-chat-search" type="button" title="Close chat search" aria-label="Close chat search" class="matte-icon-btn"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+      </div>
+
+      <!-- Chat Stream Messages Container -->
+      <div id="chat-messages" aria-live="polite" class="flex-1 overflow-y-auto px-5 py-5 space-y-3 select-text bg-transparent">
+        <div id="welcome-box" class="h-full flex flex-col items-center justify-center text-center p-6 select-none my-auto max-w-xl mx-auto">
+          <div class="ide-hero-emblem">
+            <img src="assets/gemcode-logo.png" alt="GemCode" class="w-12 h-12 rounded-[5px] object-cover" />
+          </div>
+          <h2 class="text-lg font-semibold tracking-tight mb-1.5 font-sans">GemCode</h2>
+          <p class="text-xs text-zinc-400 max-w-md mb-5 font-sans leading-relaxed">
+            <span data-i18n="welcome_workspace">Workspace:</span>
+            <span id="welcome-workspace-name" class="ide-workspace-pill font-mono ml-1">No Workspace</span>
+          </p>
+
+          <div class="grid grid-cols-2 gap-2.5 max-w-md w-full mb-5 font-sans text-xs">
+            <button type="button" id="welcome-card-quick-open" class="ide-welcome-card">
+              <span class="text-zinc-400 block text-[10.5px] font-medium mb-1.5" data-i18n="quick_open">Quick Open</span>
+              <span class="ide-kbd">Ctrl+P</span>
+            </button>
+            <button type="button" id="welcome-card-attach" class="ide-welcome-card">
+              <span class="text-zinc-400 block text-[10.5px] font-medium mb-1.5" data-i18n="quick_attach">Attach Code Context</span>
+              <span class="ide-kbd">@filename</span>
+            </button>
+            <button type="button" id="welcome-card-repair" class="ide-welcome-card">
+              <span class="text-zinc-400 block text-[10.5px] font-medium mb-1.5" data-i18n="quick_repair">Autonomous Repair</span>
+              <span class="ide-kbd">/repair</span>
+            </button>
+            <button type="button" id="welcome-card-terminal" class="ide-welcome-card">
+              <span class="text-zinc-400 block text-[10.5px] font-medium mb-1.5" data-i18n="quick_terminal">Integrated Terminal</span>
+              <span class="ide-kbd">Ctrl+`</span>
+            </button>
+          </div>
+
+          <div id="welcome-actions-container" class="flex flex-wrap justify-center gap-2.5 max-w-md">
+            <button id="welcome-btn-open-ws" type="button" class="matte-btn-secondary px-4 py-2 text-xs flex items-center gap-2">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5 text-amber-400"></i> <span>Open Workspace...</span>
+            </button>
+            <button id="welcome-btn-new-proj" type="button" class="matte-btn-primary px-4 py-2 text-xs flex items-center gap-2">
+              <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> <span>Create New Project...</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agent Activity / Reasoning Status Bar -->
+      <div id="agent-status-bar" style="display: none;" class="h-7 px-4 matte-subbar flex items-center justify-between text-xs z-10">
+        <div class="flex items-center space-x-2 min-w-0">
+          <div class="w-2.5 h-2.5 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
+          <span id="corp-role-badge" class="corp-role-badge hidden font-mono text-[10px] px-1.5 py-0.5 rounded border border-white/[0.12] flex-shrink-0"></span>
+          <span id="agent-status-text" class="font-mono text-[11px] truncate">Executing...</span>
+        </div>
+        <div class="text-[10.5px] text-zinc-400 font-mono flex-shrink-0" id="agent-step-counter">Step 1/25</div>
+      </div>
+
+      <!-- Bottom Composer Dock -->
+      <div class="composer-zone relative z-20 flex-shrink-0">
+        <!-- Slash Command Menu -->
+        <div id="slash-menu" class="hidden">
+          <div class="slash-item" data-cmd="/goal"><span class="font-mono flex items-center gap-1.5"><i data-lucide="target" class="w-3.5 h-3.5 text-rose-400"></i> /goal</span><span class="text-[10.5px] text-zinc-500">Autonomous Goal-Seeker</span></div>
+          <div class="slash-item" data-cmd="/plan"><span class="font-mono flex items-center gap-1.5"><i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-indigo-400"></i> /plan</span><span class="text-[10.5px] text-zinc-500">Structured Step-by-Step Plan</span></div>
+          <div class="slash-item" data-cmd="/grill-me"><span class="font-mono flex items-center gap-1.5"><i data-lucide="messages-square" class="w-3.5 h-3.5 text-amber-400"></i> /grill-me</span><span class="text-[10.5px] text-zinc-500">Architectural Alignment</span></div>
+          <div class="slash-item" data-cmd="/boost"><span class="font-mono flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5 text-yellow-400"></i> /boost</span><span class="text-[10.5px] text-zinc-500">Deep Engineering</span></div>
+          <div class="slash-item" data-cmd="/learn"><span class="font-mono flex items-center gap-1.5"><i data-lucide="book-marked" class="w-3.5 h-3.5 text-emerald-400"></i> /learn</span><span class="text-[10.5px] text-zinc-500">Persist to .gemini/rules.md</span></div>
+          <div class="slash-item" data-cmd="/ui"><span class="font-mono flex items-center gap-1.5"><i data-lucide="layout" class="w-3.5 h-3.5 text-sky-400"></i> /ui</span><span class="text-[10.5px] text-zinc-500">Generative UI &amp; Preview</span></div>
+          <div class="slash-item" data-cmd="/imagine"><span class="font-mono flex items-center gap-1.5"><i data-lucide="wand-2" class="w-3.5 h-3.5 text-fuchsia-400"></i> /imagine</span><span class="text-[10.5px] text-zinc-500">Gemini Image Studio</span></div>
+          <div class="slash-item" data-cmd="/refactor"><span class="font-mono flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i> /refactor</span><span class="text-[10.5px] text-zinc-500">Clean Architecture</span></div>
+          <div class="slash-item" data-cmd="/benchmark"><span class="font-mono flex items-center gap-1.5"><i data-lucide="gauge" class="w-3.5 h-3.5 text-cyan-400"></i> /benchmark</span><span class="text-[10.5px] text-zinc-500">Polyglot Profiler</span></div>
+          <div class="slash-item" data-cmd="/spec"><span class="font-mono flex items-center gap-1.5"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-emerald-400"></i> /spec</span><span class="text-[10.5px] text-zinc-500">Spec-Driven Design</span></div>
+          <div class="slash-item" data-cmd="/map"><span class="font-mono flex items-center gap-1.5"><i data-lucide="network" class="w-3.5 h-3.5 text-cyan-400"></i> /map</span><span class="text-[10.5px] text-zinc-500">AST Symbol Map</span></div>
+          <div class="slash-item" data-cmd="/repair"><span class="font-mono flex items-center gap-1.5"><i data-lucide="wrench" class="w-3.5 h-3.5 text-emerald-400"></i> /repair</span><span class="text-[10.5px] text-zinc-500">Autonomous Test &amp; Repair</span></div>
+          <div class="slash-item" data-cmd="/test"><span class="font-mono flex items-center gap-1.5"><i data-lucide="play-circle" class="w-3.5 h-3.5 text-cyan-400"></i> /test</span><span class="text-[10.5px] text-zinc-500">Run Test Suite</span></div>
+          <div class="slash-item" data-cmd="/review"><span class="font-mono flex items-center gap-1.5"><i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-400"></i> /review</span><span class="text-[10.5px] text-zinc-500">Security &amp; Quality Review</span></div>
+          <div class="slash-item" data-cmd="/explain"><span class="font-mono flex items-center gap-1.5"><i data-lucide="help-circle" class="w-3.5 h-3.5 text-sky-400"></i> /explain</span><span class="text-[10.5px] text-zinc-500">Code Explanation</span></div>
+          <div class="slash-item" data-cmd="/compact"><span class="font-mono flex items-center gap-1.5"><i data-lucide="archive" class="w-3.5 h-3.5 text-zinc-400"></i> /compact</span><span class="text-[10.5px] text-zinc-500">Compact Context Window</span></div>
+          <div class="slash-item" data-cmd="/rules"><span class="font-mono flex items-center gap-1.5"><i data-lucide="scroll" class="w-3.5 h-3.5 text-indigo-400"></i> /rules</span><span class="text-[10.5px] text-zinc-500">Workspace Rules</span></div>
+          <div class="slash-item" data-cmd="/terminal"><span class="font-mono flex items-center gap-1.5"><i data-lucide="terminal" class="w-3.5 h-3.5 text-zinc-400"></i> /terminal</span><span class="text-[10.5px] text-zinc-500">Interactive Terminal</span></div>
+          <div class="slash-item" data-cmd="/clear"><span class="font-mono flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i> /clear</span><span class="text-[10.5px] text-zinc-500">Clear Session</span></div>
+        </div>
+
+        <!-- @ Mention Menu -->
+        <div id="mention-menu" class="hidden absolute bottom-[calc(100%+8px)] left-3.5 w-80 rounded-xl overflow-hidden z-[60] max-h-60 flex flex-col">
+          <div class="px-3 py-2 text-[10px] uppercase font-bold text-zinc-400 tracking-wider border-b border-white/[0.08] flex items-center justify-between matte-inset-well">
+            <span class="flex items-center gap-1.5 font-mono"><i data-lucide="paperclip" class="w-3 h-3"></i> Attach File</span>
+            <span class="text-[9.5px] font-normal font-mono">Tab / Enter</span>
+          </div>
+          <div id="mention-list" class="overflow-y-auto p-1.5 space-y-0.5 text-xs font-mono flex-1"></div>
+        </div>
+
+        <!-- Floating Composer Card -->
+        <div class="relative ide-composer-dock px-3.5 pt-3 pb-2.5">
+          <div id="composer-steering-pill" class="hidden steering-queue-pill mb-2 px-2.5 py-1 rounded-lg text-[11px] font-mono flex items-center justify-between">
+            <span id="composer-steering-text">Queued steering follow-up for next step</span>
+            <span id="composer-steering-count" class="font-semibold">1</span>
+          </div>
+          <div id="image-attachment-preview-container" class="hidden mb-2.5 pb-2.5 border-b border-white/[0.08] flex items-center flex-wrap gap-2"></div>
+
+          <textarea id="chat-input" rows="2" placeholder="Ask anything, paste screenshot (Ctrl+V), or type '@' for files / '/' for commands..." data-i18n-placeholder="chat_placeholder" class="w-full bg-transparent text-[13.5px] placeholder-zinc-500 resize-none focus:outline-none font-sans leading-relaxed"></textarea>
+          
+          <div class="flex items-center justify-between mt-2 pt-2 border-t border-white/[0.07] gap-2">
+            <div class="flex items-center gap-1">
+              <label for="file-image-input" class="composer-action-chip" title="Attach Image / Screenshot (or Ctrl+V)">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline" data-i18n="btn_attach_img">Attach</span>
+                <input id="file-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" multiple>
+              </label>
+              <button id="btn-open-image-studio" type="button" title="Gemini Image Studio (/imagine)" class="composer-action-chip">
+                <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Imagine</span>
+              </button>
+              <div id="prompt-snippets-anchor" class="relative">
+                <button id="btn-prompt-snippets" type="button" title="Prompt Snippets & History (↑/↓)" class="composer-action-chip">
+                  <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">Snippets</span>
+                </button>
+                <div id="popover-prompt-snippets" class="hidden absolute bottom-[calc(100%+10px)] left-0 w-72 rounded-xl p-2.5 z-[75] font-sans select-none">
+                  <div class="flex items-center justify-between px-1 pb-2 border-b border-white/[0.08]">
+                    <span class="text-[11.5px] font-semibold">Saved Prompt Snippets</span>
+                    <button id="btn-save-current-snippet" type="button" class="matte-btn-secondary text-[10.5px] px-2 py-0.5">+ Save Input</button>
+                  </div>
+                  <div id="prompt-snippets-list" class="max-h-52 overflow-y-auto py-1 space-y-1 text-xs">
+                    <div class="text-[11px] text-zinc-500 px-2 py-2">No saved snippets yet.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div id="local-permissions-anchor" class="relative">
+                <button id="btn-local-permissions" type="button" title="Local Permissions Mode" class="composer-action-chip border border-white/[0.07]">
+                  <span id="local-perm-icon-wrap" class="flex items-center flex-shrink-0"><i data-lucide="lock" class="w-3.5 h-3.5 text-zinc-400"></i></span>
+                  <span id="local-perm-label">Default</span>
+                  <i data-lucide="chevron-down" class="w-3 h-3 text-zinc-500 flex-shrink-0"></i>
+                </button>
+
+                <div id="popover-local-permissions" class="hidden absolute bottom-[calc(100%+10px)] right-0 w-[304px] rounded-xl p-1.5 z-[75] font-sans select-none">
+                  <div class="px-3 py-1.5 text-[11px] font-semibold text-zinc-400">Local Permissions</div>
+                  <button type="button" class="local-perm-opt w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg hover:bg-white/[0.06] text-left transition" data-policy="request-review">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <i data-lucide="eye" class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5"></i>
+                      <div class="min-w-0">
+                        <div class="text-[12.5px] font-medium leading-tight">Request Review</div>
+                        <div class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Every command requires approval.</div>
+                      </div>
+                    </div>
+                    <i data-lucide="check" class="local-perm-check w-4 h-4 flex-shrink-0 hidden"></i>
+                  </button>
+                  <button type="button" class="local-perm-opt w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.08] text-left transition" data-policy="default">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <i data-lucide="lock" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-[12.5px] font-medium leading-tight">Default</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.08] font-medium leading-none">Default</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Ask before sensitive operations.</div>
+                      </div>
+                    </div>
+                    <i data-lucide="check" class="local-perm-check w-4 h-4 flex-shrink-0"></i>
+                  </button>
+                  <button type="button" class="local-perm-opt w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg hover:bg-white/[0.06] text-left transition" data-policy="auto">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <i data-lucide="shield" class="w-4 h-4 text-zinc-400 flex-shrink-0 mt-0.5"></i>
+                      <div class="min-w-0">
+                        <div class="text-[12.5px] font-medium leading-tight">Auto</div>
+                        <div class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Automatically decide if commands run.</div>
+                      </div>
+                    </div>
+                    <i data-lucide="check" class="local-perm-check w-4 h-4 flex-shrink-0 hidden"></i>
+                  </button>
+                  <button type="button" class="local-perm-opt w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg hover:bg-white/[0.06] text-left transition" data-policy="turbo">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5"></i>
+                      <div class="min-w-0">
+                        <div class="text-[12.5px] font-medium leading-tight">Turbo</div>
+                        <div class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Run all commands without restrictions.</div>
+                      </div>
+                    </div>
+                    <i data-lucide="check" class="local-perm-check w-4 h-4 flex-shrink-0 hidden"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button id="btn-send-chat" type="button" title="Send prompt (Enter)" class="composer-send-btn">
+                <i data-lucide="arrow-up" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-scroll-bottom" type="button" class="hidden absolute bottom-28 right-6 z-20 matte-btn-secondary w-8 h-8 rounded-full shadow-xl flex items-center justify-center" title="Scroll to bottom">
+          <i data-lucide="arrow-down" class="w-4 h-4"></i>
+          <span id="btn-scroll-bottom-dot" class="scroll-unread-dot hidden" aria-hidden="true"></span>
+        </button>
+      </div>
+
+    </main>
+
+    <!-- Draggable Splitter 2 -->
+    <div id="resizer-right" class="resizer-x"></div>
+
+    <!-- Column 3: Workbench / Inspector Pane -->
+    <aside id="inspector-pane" class="w-[460px] flex flex-col flex-shrink-0 min-w-[290px] max-w-[880px] overflow-hidden z-10">
+      
+      <!-- Segmented Pill Tab Strip -->
+      <div role="tablist" aria-label="Inspector Views" class="matte-bar-header flex items-center px-2.5 gap-1.5 flex-shrink-0 overflow-x-auto no-scrollbar select-none whitespace-nowrap">
+        <button id="tab-btn-artifacts" role="tab" aria-selected="true" aria-controls="inspector-artifacts" class="inspector-tab active">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i> <span data-i18n="tab_diff_artifacts">Diff &amp; Artifacts</span>
+        </button>
+        <button id="tab-btn-editor" role="tab" aria-selected="false" aria-controls="inspector-editor" class="inspector-tab">
+          <i data-lucide="code" class="w-3.5 h-3.5"></i> <span data-i18n="tab_code_editor">Code</span>
+        </button>
+        <button id="tab-btn-terminal" role="tab" aria-selected="false" aria-controls="inspector-terminal" class="inspector-tab">
+          <i data-lucide="terminal" class="w-3.5 h-3.5"></i> <span data-i18n="tab_terminal">Terminal</span>
+        </button>
+        <button id="tab-btn-preview" role="tab" aria-selected="false" aria-controls="inspector-preview" class="inspector-tab" title="Live Web Browser Preview">
+          <i data-lucide="globe" class="w-3.5 h-3.5"></i> <span data-i18n="tab_preview">Preview</span>
+        </button>
+        <button id="tab-btn-problems" role="tab" aria-selected="false" aria-controls="inspector-problems" class="inspector-tab" title="Syntax & Language Diagnostics">
+          <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> <span>Problems</span>
+          <span id="problems-count-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-rose-500/20 text-rose-400 border border-rose-500/35 font-semibold">0</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Interactive Diff & Artifacts -->
+      <div id="inspector-artifacts" role="tabpanel" aria-labelledby="tab-btn-artifacts" class="flex-1 flex flex-col overflow-hidden">
+        <div class="matte-subbar text-[11px]">
+          <span id="artifact-title" class="truncate font-mono font-medium" data-i18n="diff_empty_title">No diffs generated yet</span>
+          <div class="flex items-center space-x-1.5 flex-shrink-0">
+            <button id="btn-accept-diff" class="px-2.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-md text-[10.5px] font-semibold flex items-center gap-1 transition hidden" title="Accept and keep this change">
+              <i data-lucide="check" class="w-3 h-3"></i> <span data-i18n="btn_accept">Accept</span>
+            </button>
+            <button id="btn-reject-diff" class="px-2.5 py-0.5 bg-rose-600 hover:bg-rose-500 text-white rounded-md text-[10.5px] font-semibold flex items-center gap-1 transition hidden" title="Revert file back to original content">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i> <span data-i18n="btn_revert">Revert</span>
+            </button>
+            <button id="btn-toggle-diff-split" class="matte-btn-secondary px-2 py-0.5 text-[10.5px] font-mono hidden" title="Toggle Side-by-Side / Inline Diff" data-i18n="btn_split">Split</button>
+            <select id="artifact-history-select" class="matte-input text-[10.5px] px-2 py-0.5 font-mono">
+              <option value="" data-i18n="artifacts_zero">Artifacts (0)</option>
+            </select>
+          </div>
+        </div>
+        <div id="monaco-diff-wrapper" class="flex-1 relative overflow-hidden matte-inset-well hidden">
+          <div id="monaco-diff-container" class="w-full h-full"></div>
+        </div>
+        <div id="artifact-content-view" class="flex-1 overflow-auto p-4 text-xs font-mono select-text matte-inset-well">
+          <div class="h-full flex flex-col items-center justify-center text-center p-6 space-y-2.5 text-zinc-500">
+            <div class="w-10 h-10 rounded-xl matte-card flex items-center justify-center text-zinc-400">
+              <i data-lucide="git-compare" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-sans text-zinc-400 max-w-xs leading-relaxed" data-i18n="diff_empty_desc">
+              Code changes and diffs generated by the agent will appear here with interactive side-by-side comparison and Accept/Revert buttons.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Monaco Code Editor -->
+      <div id="inspector-editor" role="tabpanel" aria-labelledby="tab-btn-editor" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div id="monaco-tabs-bar" class="h-8 flex items-center overflow-x-auto select-none no-scrollbar flex-shrink-0"></div>
+        <div class="matte-subbar text-[11px]">
+          <span id="editor-filename" class="font-mono truncate flex items-center gap-1.5">
+            <i data-lucide="file-code" class="w-3.5 h-3.5 text-zinc-400"></i> Select a file
+          </span>
+          <div class="flex items-center space-x-1 flex-shrink-0">
+            <button id="btn-inline-edit-trigger" class="matte-btn-secondary px-2 py-0.5 text-[10.5px] flex items-center gap-1" title="Inline AI Edit (Ctrl+I)">
+              <i data-lucide="pencil" class="w-3 h-3 text-sky-400"></i> Edit
+            </button>
+            <button id="btn-explain-code" class="matte-btn-secondary px-2 py-0.5 text-[10.5px] flex items-center gap-1" title="Explain with AI">
+              <i data-lucide="help-circle" class="w-3 h-3"></i> Explain
+            </button>
+            <button id="btn-test-code" class="matte-btn-secondary px-2 py-0.5 text-[10.5px] flex items-center gap-1" title="Generate Tests">
+              <i data-lucide="flask-conical" class="w-3 h-3"></i> Tests
+            </button>
+            <button id="btn-run-editor-code" class="matte-btn-secondary px-2 py-0.5 text-[10.5px] flex items-center gap-1" title="Run active file">
+              <i data-lucide="play" class="w-3 h-3 text-emerald-400"></i> Run
+            </button>
+            <button id="btn-save-code" class="matte-btn-primary px-2.5 py-0.5 text-[10.5px] flex items-center gap-1" title="Save file (Ctrl+S)">
+              <i data-lucide="save" class="w-3 h-3"></i> Save
+            </button>
+            <button id="btn-copy-code" aria-label="Copy code to clipboard" class="matte-icon-btn" title="Copy code">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+        <div id="monaco-wrapper" class="flex-1 relative overflow-hidden matte-inset-well">
+          <div id="monaco-selection-action-pill" class="hidden absolute z-30 rounded-lg px-2 py-1 backdrop-blur-md flex items-center gap-1.5 text-[11px] font-sans pointer-events-auto select-none">
+            <button id="btn-pill-edit" class="matte-btn-ghost px-1.5 py-0.5 flex items-center gap-1 font-medium" title="Inline AI Edit (Ctrl+K)">
+              <i data-lucide="sparkles" class="w-3 h-3 text-sky-400"></i> Edit <span class="text-[9.5px] text-zinc-500 font-mono">Ctrl+K</span>
+            </button>
+            <span class="text-zinc-500">|</span>
+            <button id="btn-pill-explain" class="matte-btn-ghost px-1.5 py-0.5 flex items-center gap-1" title="Explain Code in Chat">
+              <i data-lucide="book-open" class="w-3 h-3 text-indigo-400"></i> Explain
+            </button>
+            <span class="text-zinc-500">|</span>
+            <button id="btn-pill-test" class="matte-btn-ghost px-1.5 py-0.5 flex items-center gap-1" title="Generate Tests">
+              <i data-lucide="test-tube" class="w-3 h-3 text-emerald-400"></i> Test
+            </button>
+          </div>
+
+          <div id="monaco-inline-edit-widget" class="hidden absolute top-3 left-4 right-4 max-w-xl mx-auto z-40 rounded-xl p-3 backdrop-blur-md space-y-2">
+            <div class="flex items-center justify-between text-[11.5px] font-sans">
+              <span class="flex items-center gap-1.5 font-semibold">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-400"></i>
+                Gemini Inline Edit
+                <span class="ide-kbd">Ctrl+K</span>
+              </span>
+              <button id="btn-close-inline-edit" type="button" title="Close inline edit" aria-label="Close inline edit" class="matte-icon-btn"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <textarea id="inline-edit-input" rows="2" placeholder="Ask Gemini to edit selection, refactor, fix bugs, or add docstrings..." class="matte-input w-full p-2.5 text-xs font-sans resize-none"></textarea>
+            <div class="flex items-center justify-between pt-0.5">
+              <span class="text-[10.5px] text-zinc-400 font-mono">Enter / Ctrl+Enter to Apply • Esc to Cancel</span>
+              <button id="btn-submit-inline-edit" class="matte-btn-primary px-3 py-1 text-xs flex items-center gap-1">
+                <span>Apply</span> <i data-lucide="arrow-right" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="inline-edit-review-bar" class="hidden absolute bottom-3 left-4 right-4 max-w-lg mx-auto z-40 rounded-xl px-3.5 py-2.5 backdrop-blur-md flex items-center justify-between text-xs font-sans">
+            <span class="font-medium flex items-center gap-1.5"><i data-lucide="git-compare" class="w-3.5 h-3.5 text-sky-400"></i> <span id="inline-edit-review-status">Reviewing Inline Changes</span></span>
+            <div class="flex items-center gap-2">
+              <button id="btn-inline-accept" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+                <i data-lucide="check" class="w-3 h-3"></i> Accept
+              </button>
+              <button id="btn-inline-reject" class="matte-btn-secondary px-2.5 py-1 text-xs">Reject (Esc)</button>
+            </div>
+          </div>
+
+          <div id="monaco-editor-container" class="w-full h-full"></div>
+          <textarea id="monaco-fallback-editor" class="w-full h-full matte-inset-well font-mono text-xs p-3 outline-none resize-none hidden" spellcheck="false" placeholder="// Select a file or write code here..."></textarea>
+        </div>
+      </div>
+
+      <!-- Tab 3: Interactive Terminal -->
+      <div id="inspector-terminal" role="tabpanel" aria-labelledby="tab-btn-terminal" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-subbar text-[11px]">
+          <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar">
+            <div id="terminal-tabs-bar" class="flex items-center space-x-1"></div>
+            <button id="btn-add-terminal" aria-label="Open new terminal tab" class="matte-icon-btn" title="Open New Terminal (ConPTY)">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+            <span id="pty-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 ml-1" title="PTY Connected"></span>
+          </div>
+          <div class="flex items-center space-x-1.5 flex-shrink-0">
+            <button id="btn-terminal-auto-repair" class="matte-btn-secondary px-2 py-0.5 text-[10.5px] flex items-center gap-1" title="Run Autonomous Test-and-Repair Loop">
+              <i data-lucide="wrench" class="w-3 h-3 text-emerald-400"></i> Auto Fix
+            </button>
+            <button id="btn-restart-pty" class="matte-btn-secondary px-2 py-0.5 text-[10.5px] font-mono" title="Restart Terminal Process">Restart</button>
+            <button id="btn-clear-terminal" aria-label="Clear terminal" class="matte-icon-btn" title="Clear Terminal">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 relative overflow-hidden matte-inset-well">
+          <div id="xterm-container" class="w-full h-full p-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Live Web Browser Preview -->
+      <div id="inspector-preview" role="tabpanel" aria-labelledby="tab-btn-preview" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-subbar text-[11px] overflow-x-auto no-scrollbar">
+          <div class="flex items-center space-x-0.5 flex-shrink-0">
+            <button id="btn-preview-back" aria-label="Preview go back" class="matte-icon-btn" title="Go Back"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-preview-forward" aria-label="Preview go forward" class="matte-icon-btn" title="Go Forward"><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-preview-refresh" aria-label="Reload preview" class="matte-icon-btn" title="Reload Preview"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div class="flex-1 min-w-[120px] relative flex items-center">
+            <i data-lucide="globe" class="w-3 h-3 text-sky-400 absolute left-2.5 pointer-events-none"></i>
+            <input id="preview-url-input" aria-label="Preview URL" type="text" value="/preview/index.html" placeholder="http://localhost:3000 or /preview/index.html" class="matte-input w-full text-[11px] font-mono pl-7 pr-2.5 py-1">
+          </div>
+          <div class="flex items-center space-x-0.5 flex-shrink-0">
+            <button id="btn-preview-desktop" aria-label="Desktop preview viewport" class="preview-viewport-btn active" title="Desktop View"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-preview-tablet" aria-label="Tablet preview viewport" class="preview-viewport-btn" title="Tablet View (768px)"><i data-lucide="tablet" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-preview-mobile" aria-label="Mobile preview viewport" class="preview-viewport-btn" title="Mobile View (375px)"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
+            <button id="btn-preview-external" aria-label="Open preview in external browser" class="matte-icon-btn" title="Open in External Browser"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+        <div id="preview-frame-container" class="flex-1 w-full h-full flex items-center justify-center overflow-auto transition-all">
+          <iframe id="preview-iframe" title="Live Web Preview" class="w-full h-full border-0 bg-white transition-all duration-200" sandbox="allow-scripts allow-forms allow-popups allow-modals"></iframe>
+        </div>
+      </div>
+
+      <!-- Tab 5: Syntax & Language Diagnostics -->
+      <div id="inspector-problems" role="tabpanel" aria-labelledby="tab-btn-problems" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="matte-subbar text-[11px]">
+          <div class="flex items-center gap-2 truncate">
+            <span class="font-mono font-medium flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Language Diagnostics</span>
+            </span>
+            <span id="problems-summary-text" class="text-zinc-400 font-mono text-[10.5px]">0 problems detected</span>
+          </div>
+          <button id="btn-refresh-diagnostics" class="matte-btn-secondary px-2 py-0.5 text-[10.5px] font-mono flex items-center gap-1" title="Re-scan Active File">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i> <span>Re-scan</span>
+          </button>
+        </div>
+        <div id="problems-list-container" class="flex-1 overflow-y-auto p-3 space-y-2 matte-inset-well"></div>
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- ================= TELEMETRY FOOTER BAR ================= -->
+  <footer class="ide-status-bar px-3 flex items-center justify-between text-[11px] z-20 flex-shrink-0 font-sans overflow-x-auto no-scrollbar whitespace-nowrap gap-4">
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <button id="status-workspace-path" type="button" class="flex items-center space-x-1.5 hover:opacity-100 opacity-90 cursor-pointer transition" title="Active Workspace (Click to switch)">
+        <i data-lucide="folder" class="w-3 h-3 text-amber-400"></i>
+        <span id="status-workspace-text" class="font-sans font-medium truncate max-w-[200px]">No Workspace</span>
+      </button>
+      <span class="opacity-30">•</span>
+      <div class="flex items-center space-x-1 opacity-90" title="Git Branch">
+        <i data-lucide="git-branch" class="w-3 h-3 text-zinc-400"></i>
+        <span id="status-branch-name">no-workspace</span>
+      </div>
+      <span class="opacity-30">•</span>
+      <button id="status-problems-pill" class="flex items-center space-x-1 hover:opacity-100 opacity-90 cursor-pointer transition font-mono text-[10.5px]" title="Syntax & Language Diagnostics">
+        <span id="status-problems-icon-wrap" class="flex items-center flex-shrink-0"><i id="status-problems-icon" data-lucide="check-circle-2" class="w-3 h-3 text-emerald-400"></i></span>
+        <span id="status-problems-label">0 Problems</span>
+      </button>
+      <span class="opacity-30">•</span>
+      <span class="text-zinc-400 font-mono text-[10px]">UTF-8</span>
+      <span class="opacity-30">•</span>
+      <div id="status-language-pill" role="button" tabindex="0" aria-label="Switch Interface Language" class="flex items-center space-x-1 cursor-pointer hover:opacity-100 opacity-90" title="Language / Bahasa (Click to change)">
+        <i data-lucide="languages" class="w-3 h-3 text-zinc-400"></i>
+        <span id="status-language-text" class="font-mono text-[10.5px]">ID</span>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <button id="status-tasks-pill" class="flex items-center space-x-1.5 px-2 py-0.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition" title="View Background Tasks & Processes">
+        <i data-lucide="activity" class="w-3 h-3 text-emerald-400"></i>
+        <span id="status-tasks-label" class="font-mono text-[10px]">0 Tasks</span>
+      </button>
+      <button id="status-token-counter" type="button" class="flex items-center space-x-1.5 px-2 py-0.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[10px] font-mono transition cursor-pointer" title="Inspect context payload & export/import session JSON">
+        <i data-lucide="coins" class="w-3 h-3 text-amber-400"></i>
+        <span id="status-tokens-text">0 tokens</span>
+      </button>
+      <div id="status-quota-quick" role="button" tabindex="0" aria-label="Open Models and API Quota Settings" class="flex items-center space-x-1.5 cursor-pointer hover:opacity-100 opacity-90 transition" title="Open Models & API Quota in Settings">
+        <span id="status-quota-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        <span id="status-quota-text" class="font-mono text-[10.5px]">Model</span>
+      </div>
+      <div class="flex items-center space-x-1.5">
+        <span id="status-indicator-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        <span id="status-agent-state" class="font-sans">Idle</span>
+      </div>
+      <span id="status-model-name" class="font-medium font-mono text-[10.5px]">gemini-flash-lite-latest</span>
+      <button id="status-theme-pill" type="button" class="font-mono text-[10px] px-1.5 py-0.5 rounded border border-white/[0.08] hover:bg-white/[0.08] transition cursor-pointer" title="Active Theme Pack (Click to change)">obsidian</button>
+    </div>
+  </footer>
+
+  <!-- ================= CHECKPOINTS MODAL ================= -->
+  <div id="modal-checkpoints" role="dialog" aria-modal="true" aria-label="Workspace Snapshots and Rollback" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[70] flex items-center justify-center hidden p-4 font-sans">
+    <div class="matte-modal-card rounded-2xl w-full max-w-2xl flex flex-col max-h-[85vh] overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center border border-white/[0.1]" style="background: var(--accent-soft); color: var(--accent-strong);">
+            <i data-lucide="history" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-[14px] font-semibold">Workspace Snapshots &amp; 1-Click Rollback</h3>
+            <p class="text-[11px] text-zinc-400">Point-in-time file snapshots created before agent operations or manually.</p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button id="btn-create-manual-checkpoint" class="matte-btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-xs">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i> <span>Take Snapshot</span>
+          </button>
+          <button id="btn-close-checkpoints-modal" aria-label="Close snapshots modal" class="matte-icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-2 flex-1" id="checkpoints-list-container"></div>
+      <div class="matte-modal-footer px-5 py-3 flex items-center justify-between text-[11px] text-zinc-400">
+        <span>Restores files to exact pre-turn state safely without Git dependencies.</span>
+        <button id="btn-close-checkpoints-bottom" class="matte-btn-secondary px-3.5 py-1.5 font-mono text-xs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BACKGROUND TASKS MODAL ================= -->
+  <div id="modal-tasks-drawer" role="dialog" aria-modal="true" aria-label="Background Tasks and Processes" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[70] flex items-center justify-center p-4 hidden font-sans">
+    <div class="matte-modal-card rounded-2xl max-w-xl w-full flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-[14px] font-semibold">Background Tasks &amp; Processes</h3>
+            <p class="text-[11px] text-zinc-400">Monitor active execution threads, repair runners, and terminals</p>
+          </div>
+        </div>
+        <button id="btn-close-tasks-drawer" aria-label="Close tasks modal" class="matte-icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="tasks-list-container" class="p-4 space-y-2 max-h-80 overflow-y-auto">
+        <div class="text-zinc-500 text-xs italic text-center py-6">No background tasks currently running.</div>
+      </div>
+      <div class="matte-modal-footer px-5 py-3 flex items-center justify-between text-[11px] text-zinc-400">
+        <span id="tasks-summary-text">0 active tasks</span>
+        <button id="btn-refresh-tasks" class="matte-btn-secondary px-3 py-1 text-[11px] flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3 h-3"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONFIRMATION DIALOG ================= -->
+  <div id="confirm-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div id="confirm-modal-icon-container" class="w-8 h-8 rounded-full bg-rose-500/15 border border-rose-500/25 flex items-center justify-center flex-shrink-0 text-rose-400">
+          <i data-lucide="alert-triangle" class="w-4 h-4" id="confirm-modal-icon"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h4 id="confirm-modal-title" class="text-[13.5px] font-semibold">Confirm Action</h4>
+          <p id="confirm-modal-message" class="text-[12px] text-zinc-400 mt-1 leading-relaxed">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div id="confirm-modal-dont-ask-wrapper" class="flex items-center gap-2 pt-2.5 border-t border-white/[0.08]">
+        <input type="checkbox" id="confirm-modal-dont-ask" class="w-3.5 h-3.5 rounded cursor-pointer accent-sky-400">
+        <label for="confirm-modal-dont-ask" class="text-[11px] text-zinc-400 select-none cursor-pointer">Jangan tampilkan pesan ini lagi (Don't ask again)</label>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="confirm-modal-btn-cancel" class="matte-btn-secondary px-3.5 py-1.5 text-xs">Cancel</button>
+        <button id="confirm-modal-btn-confirm" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-lg transition shadow">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PROMPT DIALOG ================= -->
+  <div id="prompt-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="prompt-modal-title" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 border border-white/[0.1]" style="background: var(--accent-soft); color: var(--accent-strong);">
+          <i data-lucide="edit-3" class="w-4 h-4"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h4 id="prompt-modal-title" class="text-[13.5px] font-semibold">Input Required</h4>
+          <p id="prompt-modal-message" class="text-[12px] text-zinc-400 mt-1 leading-relaxed">Please enter a value:</p>
+        </div>
+      </div>
+      <input type="text" id="prompt-modal-input" class="matte-input w-full px-3 py-2 text-xs font-mono">
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="prompt-modal-btn-cancel" class="matte-btn-secondary px-3.5 py-1.5 text-xs">Cancel</button>
+        <button id="prompt-modal-btn-confirm" class="matte-btn-primary px-4 py-1.5 text-xs">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OPEN WORKSPACE MODAL ================= -->
+  <div id="modal-open-workspace" role="dialog" aria-modal="true" aria-label="Open Workspace" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-lg rounded-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center border border-white/[0.1]" style="background: var(--accent-soft); color: var(--accent-strong);">
+            <i data-lucide="folder-open" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-[14px] font-semibold">Open Workspace / Project</h3>
+            <p class="text-[11px] text-zinc-400">Select a folder or choose from recent projects</p>
+          </div>
+        </div>
+        <button id="btn-close-open-ws" aria-label="Close open workspace dialog" class="matte-icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="matte-card p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <span class="block text-xs font-medium">Open with Native Folder Picker</span>
+            <span class="text-[11px] text-zinc-400">Opens standard system folder selection dialog</span>
+          </div>
+          <button id="btn-native-folder-picker" class="matte-btn-primary px-3.5 py-1.5 text-xs flex items-center gap-1.5 flex-shrink-0">
+            <i data-lucide="folder" class="w-3.5 h-3.5"></i> Browse Folder...
+          </button>
+        </div>
+        <div class="space-y-1.5">
+          <label for="input-open-ws-path" class="block text-[11.5px] font-medium">Or enter directory path manually</label>
+          <div class="flex gap-1.5">
+            <input id="input-open-ws-path" type="text" placeholder="D:\MyProjects\App" class="matte-input flex-1 px-3 py-2 text-xs font-mono">
+            <button id="btn-submit-open-path" class="matte-btn-secondary px-3.5 py-2 text-xs">Open</button>
+          </div>
+        </div>
+        <div>
+          <span class="block text-[10.5px] font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Recent Workspaces</span>
+          <div id="recent-workspaces-list" class="max-h-48 overflow-y-auto space-y-1 pr-1">
+            <div class="text-[11px] text-zinc-500 italic p-2">Loading recents...</div>
+          </div>
+        </div>
+      </div>
+      <div class="matte-modal-footer px-5 py-3 flex items-center justify-end">
+        <button id="btn-cancel-open-ws" class="matte-btn-secondary px-3.5 py-1.5 text-xs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= COMMAND PALETTE & QUICK OPEN MODAL ================= -->
+  <div id="modal-command-palette" role="dialog" aria-modal="true" aria-label="Command Palette" class="fixed inset-0 z-[70] flex items-start justify-center pt-20 bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-xl rounded-2xl overflow-hidden flex flex-col max-h-[470px]">
+      <div class="p-3.5 border-b border-white/[0.08] flex items-center gap-2.5 matte-inset-well">
+        <i data-lucide="terminal" class="w-4 h-4 text-zinc-400 flex-shrink-0"></i>
+        <input id="cmd-palette-input" type="text" placeholder="Type a command or file name..." class="flex-1 bg-transparent text-xs placeholder-zinc-500 outline-none">
+        <span class="ide-kbd">Esc</span>
+      </div>
+      <div id="cmd-palette-list" class="overflow-y-auto p-2 space-y-0.5 text-xs flex-1"></div>
+      <div class="matte-modal-footer px-3.5 py-2 flex items-center justify-between text-[10px] font-mono text-zinc-400">
+        <span>↑↓ Navigate • Enter Select • Esc Close</span>
+        <span id="cmd-palette-badge">Commands</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONTEXT MENUS ================= -->
+  <div id="file-context-menu" class="fixed hidden z-[60] w-48 py-1.5 px-1 text-[11.5px] font-sans">
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="ctx-open"><i data-lucide="file-text" class="w-3.5 h-3.5 text-sky-400"></i> Open in Editor</button>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="ctx-new-file"><i data-lucide="file-plus" class="w-3.5 h-3.5 text-emerald-400"></i> New File...</button>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="ctx-new-folder"><i data-lucide="folder-plus" class="w-3.5 h-3.5 text-amber-400"></i> New Folder...</button>
+    <div class="border-t border-white/[0.08] my-1"></div>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="ctx-rename"><i data-lucide="pencil" class="w-3.5 h-3.5 text-zinc-400"></i> Rename</button>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="ctx-copy-rel-path"><i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-400"></i> Copy Relative Path</button>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="ctx-reveal"><i data-lucide="external-link" class="w-3.5 h-3.5 text-zinc-400"></i> Reveal in Explorer</button>
+    <div class="border-t border-white/[0.08] my-1"></div>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-rose-400 text-left" id="ctx-delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete</button>
+  </div>
+
+  <div id="project-context-menu" class="fixed hidden z-[60] w-52 py-1.5 px-1 text-[12px] font-sans">
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="proj-ctx-open"><i data-lucide="folder-open" class="w-3.5 h-3.5 text-indigo-400"></i> Open Workspace</button>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="proj-ctx-reveal"><i data-lucide="external-link" class="w-3.5 h-3.5 text-zinc-400"></i> Reveal in Explorer</button>
+    <div class="border-t border-white/[0.08] my-1"></div>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-left" id="proj-ctx-hide"><i data-lucide="eye-off" class="w-3.5 h-3.5 text-zinc-400"></i> Remove from List</button>
+    <button class="context-item flex items-center gap-2 w-full px-2.5 py-1.5 text-rose-400 text-left" id="proj-ctx-delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete Folder from Disk...</button>
+  </div>
+
+  <!-- ================= IMAGE LIGHTBOX ================= -->
+  <div id="modal-image-lightbox" role="dialog" aria-modal="true" aria-label="Image Preview" class="hidden fixed inset-0 z-[80] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <button id="btn-close-lightbox" aria-label="Close image preview" class="matte-btn-secondary absolute top-4 right-4 p-2 rounded-xl" title="Close Preview (Esc)">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <img id="lightbox-image" src="" alt="Full Screenshot Preview" class="max-w-[92vw] max-h-[88vh] rounded-xl shadow-2xl object-contain border border-white/[0.15]">
+  </div>
+
+  <!-- ================= RENAME / DELETE SESSION MODALS ================= -->
+  <div id="modal-rename-session" role="dialog" aria-modal="true" aria-label="Rename Session" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="pencil" class="w-4 h-4 text-zinc-400"></i>
+          <h3 class="text-[13.5px] font-semibold">Rename Session</h3>
+        </div>
+        <button id="btn-close-rename-sess" aria-label="Close rename session modal" type="button" class="matte-icon-btn"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+      </div>
+      <div>
+        <label for="input-rename-session" class="block text-[11.5px] text-zinc-400 mb-1.5">Session Title</label>
+        <input id="input-rename-session" type="text" class="matte-input w-full px-3 py-2 text-xs" placeholder="Enter session title...">
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
+        <button id="btn-cancel-rename-session" type="button" class="matte-btn-secondary px-3.5 py-1.5 text-xs">Cancel</button>
+        <button id="btn-submit-rename-session" type="button" class="matte-btn-primary px-4 py-1.5 text-xs">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-delete-session" role="dialog" aria-modal="true" aria-label="Delete Session" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
+          <h3 class="text-[13.5px] font-semibold">Delete Session</h3>
+        </div>
+        <button id="btn-close-delete-sess" aria-label="Close delete session modal" type="button" class="matte-icon-btn"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+      </div>
+      <p class="text-xs text-zinc-400 leading-relaxed">Are you sure you want to delete session <span id="delete-session-target-name" class="font-semibold font-mono"></span>? This cannot be undone.</p>
+      <label class="flex items-center gap-2 cursor-pointer select-none text-[11px] text-zinc-400">
+        <input id="delete-session-dont-ask" type="checkbox" class="w-3.5 h-3.5 rounded accent-sky-400">
+        <span data-i18n="dont_ask_again">Don't show this confirmation again</span>
+      </label>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
+        <button id="btn-cancel-delete-session" type="button" class="matte-btn-secondary px-3.5 py-1.5 text-xs">Cancel</button>
+        <button id="btn-confirm-delete-session" type="button" class="px-4 py-1.5 text-xs text-white bg-rose-600 hover:bg-rose-500 rounded-lg font-semibold transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MULTI-SECTOR SKILLS LIBRARY MODAL ================= -->
+  <div id="modal-skills-library" role="dialog" aria-modal="true" aria-label="Multi-Sector Skill Catalog" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-5xl h-[86vh] rounded-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center border border-white/[0.1]" style="background: var(--accent-soft); color: var(--accent-strong);">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-[14px] font-semibold tracking-tight">Multi-Sector Skill Catalog</h3>
+              <span id="modal-skill-total-badge" class="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.09] font-mono text-[10px] font-medium">Actionable Skills</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Autonomous capabilities spanning Software Engineering, Design, Quant Finance, Marketing &amp; Enterprise Verticals.</p>
+          </div>
+        </div>
+        <button id="btn-close-skills-library" aria-label="Close skill catalog modal" type="button" class="matte-icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="px-5 py-3 border-b border-white/[0.08] matte-modal-rail space-y-2.5 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-2.5"></i>
+            <input id="modal-skill-search" type="text" placeholder="Cari skill berdasarkan nama, deskripsi, perintah (/quant, /figma, /react), atau sektor..." class="matte-input w-full text-xs pl-9 pr-8 py-2">
+            <button id="btn-clear-skill-search" type="button" title="Clear skill search" aria-label="Clear skill search" class="hidden absolute right-2.5 top-2.5 text-zinc-500 hover:text-zinc-300"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div class="text-[11px] font-mono text-zinc-400 shrink-0">Showing <span id="modal-skill-visible-count" class="font-bold">0</span> skills</div>
+        </div>
+        <div id="modal-skill-sector-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1"></div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5">
+        <div id="modal-skill-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="modal-skill-empty" class="hidden text-center py-16 text-zinc-500 space-y-2">
+          <i data-lucide="search-x" class="w-8 h-8 mx-auto text-zinc-500"></i>
+          <p class="text-xs">Tidak ada skill yang cocok dengan pencarian Anda.</p>
+        </div>
+      </div>
+      <div class="matte-modal-footer px-5 py-2.5 flex items-center justify-between text-[11px] text-zinc-400 shrink-0 font-mono">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Tip: Ketik <span class="ide-kbd">/</span> pada chat untuk memicu auto-complete skill secara langsung.</span>
+        </div>
+        <span>GemCode IDE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SKILL DETAIL MODAL ================= -->
+  <div id="modal-skill-detail" role="dialog" aria-modal="true" aria-labelledby="modal-sop-title" class="fixed inset-0 z-[75] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-2xl rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center border border-white/[0.1]" style="background: var(--accent-soft); color: var(--accent-strong);">
+            <i id="modal-sop-icon" data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="modal-sop-title" class="text-[14px] font-semibold">Skill Detail</h3>
+            <span id="modal-sop-cmd" class="text-[10.5px] font-mono text-zinc-400 font-semibold">/cmd</span>
+          </div>
+        </div>
+        <button id="btn-close-skill-detail" aria-label="Close skill detail modal" type="button" class="matte-icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+        <div>
+          <label class="block text-[10px] uppercase font-mono text-zinc-400 mb-1">Sector &amp; Category</label>
+          <div class="flex items-center gap-2">
+            <span id="modal-sop-sector" class="text-[11px] px-2.5 py-0.5 rounded-md matte-card font-medium">Sector</span>
+            <span id="modal-sop-cat" class="text-[11px] px-2.5 py-0.5 rounded-md matte-card text-zinc-400 font-mono">Category</span>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase font-mono text-zinc-400 mb-1">Description</label>
+          <p id="modal-sop-desc" class="text-xs leading-relaxed matte-card p-3"></p>
+        </div>
+        <div>
+          <label class="block text-[10px] uppercase font-mono text-zinc-400 mb-1">Standard Operating Procedure (SOP Prompt Engine)</label>
+          <pre id="modal-sop-prompt" class="text-[11px] font-mono leading-relaxed matte-card p-3 whitespace-pre-wrap select-all max-h-56 overflow-y-auto"></pre>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-3 border-t border-white/[0.08]">
+        <button id="btn-copy-sop-prompt" type="button" class="matte-btn-secondary px-3.5 py-1.5 text-xs flex items-center gap-1.5"><i data-lucide="copy" class="w-3.5 h-3.5"></i> <span>Copy SOP Prompt</span></button>
+        <button id="btn-use-sop-skill" type="button" class="matte-btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5"><i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Run Skill in Agent</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GEMINI IMAGE STUDIO MODAL ================= -->
+  <div id="modal-image-studio" role="dialog" aria-modal="true" aria-label="Gemini Image Studio" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden font-sans p-4">
+    <div class="matte-modal-card w-full max-w-3xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center border border-white/[0.1]" style="background: var(--accent-soft); color: var(--accent-strong);">
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-[14px] font-semibold tracking-tight flex items-center gap-2">
+              Gemini Image Studio
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.09]">Interactions API</span>
+            </h3>
+            <p class="text-[11px] text-zinc-400">Generate &amp; edit UI mockups, icons, illustrations &amp; assets directly into your workspace.</p>
+          </div>
+        </div>
+        <button id="btn-close-image-studio" aria-label="Close image studio modal" type="button" class="matte-icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="space-y-1">
+            <label class="text-[11px] font-medium text-zinc-400">Model</label>
+            <select id="img-studio-model" class="matte-input w-full text-xs px-2.5 py-1.5 font-mono">
+              <option value="gemini-nano-banana-2.1" selected>gemini-nano-banana-2.1 (Default)</option>
+              <option value="gemini-3-pro-image">gemini-3-pro-image (Pro Reasoning)</option>
+              <option value="gemini-3.1-flash-image">gemini-3.1-flash-image (Fast Image)</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[11px] font-medium text-zinc-400">Aspect Ratio</label>
+            <select id="img-studio-aspect" class="matte-input w-full text-xs px-2.5 py-1.5 font-mono">
+              <option value="1:1" selected>1:1 (Square / Icon)</option>
+              <option value="16:9">16:9 (Widescreen / Hero)</option>
+              <option value="4:3">4:3 (Card / Mockup)</option>
+              <option value="3:4">3:4 (Portrait)</option>
+              <option value="9:16">9:16 (Mobile Screen)</option>
+              <option value="21:9">21:9 (Ultrawide Banner)</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[11px] font-medium text-zinc-400">Resolution</label>
+            <select id="img-studio-size" class="matte-input w-full text-xs px-2.5 py-1.5 font-mono">
+              <option value="1K" selected>1K (Standard)</option>
+              <option value="2K">2K (High Res)</option>
+              <option value="4K">4K (Ultra HD)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-[11px] font-medium text-zinc-400">Save To Workspace Path</label>
+            <input id="img-studio-output-path" type="text" value="assets/generated.png" placeholder="assets/hero.png" class="matte-input w-full text-xs px-3 py-1.5 font-mono">
+          </div>
+          <div class="space-y-1">
+            <label class="text-[11px] font-medium text-zinc-400">Reference Image (Optional path)</label>
+            <input id="img-studio-ref-path" type="text" placeholder="e.g. assets/sketch.png" class="matte-input w-full text-xs px-3 py-1.5 font-mono">
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-medium text-zinc-400">Visual Prompt</label>
+            <span id="img-studio-refine-badge" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.1]">Multi-Turn Edit Active</span>
+          </div>
+          <textarea id="img-studio-prompt" rows="3" placeholder="Describe the UI mockup, logo, app icon, or illustration..." class="matte-input w-full p-3 text-xs resize-none"></textarea>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer select-none">
+            <input id="img-studio-refine-toggle" type="checkbox" class="rounded accent-sky-400" disabled>
+            <span>Refine previous image (uses <code class="font-mono">previous_interaction_id</code>)</span>
+          </label>
+          <button id="btn-run-image-studio" type="button" class="matte-btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> <span id="btn-run-image-studio-label">Generate Image</span>
+          </button>
+        </div>
+        <div id="img-studio-result-box" class="hidden matte-card p-3 space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] font-mono text-zinc-400">
+            <span id="img-studio-result-meta" class="truncate">Generated asset</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-img-studio-copy-path" type="button" class="matte-btn-secondary px-2.5 py-1 text-[10px]">Copy Path</button>
+              <button id="btn-img-studio-insert-chat" type="button" class="matte-btn-primary px-2.5 py-1 text-[10px]">Attach @path to Chat</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-center matte-inset-well border border-white/[0.08] rounded-lg p-2 max-h-72 overflow-hidden">
+            <img id="img-studio-preview" src="" alt="Generated Gemini Image" class="max-h-64 max-w-full object-contain rounded">
+          </div>
+          <p id="img-studio-result-text" class="hidden text-[11px] text-zinc-400"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= UNIFIED STUDIO SETTINGS MODAL ================= -->
+  <div id="modal-settings" role="dialog" aria-modal="true" aria-label="Studio Settings" class="fixed inset-0 z-[75] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div id="modal-settings-panel" class="matte-modal-card w-full max-w-4xl h-[82vh] max-h-[760px] rounded-2xl flex flex-col md:flex-row overflow-hidden">
+      <aside id="modal-settings-nav" class="matte-modal-rail w-full md:w-[228px] border-b md:border-b-0 md:border-r flex flex-col flex-shrink-0 select-none">
+        <div class="p-3.5 space-y-4 flex-1 overflow-y-auto no-scrollbar">
+          <div>
+            <div class="px-2.5 pb-1.5 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Settings</div>
+            <div class="space-y-0.5">
+              <button type="button" class="studio-nav-item active" data-settings-tab="general"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> <span>General</span></button>
+              <button type="button" class="studio-nav-item" data-settings-tab="application"><i data-lucide="app-window" class="w-3.5 h-3.5"></i> <span>Application</span></button>
+              <button type="button" class="studio-nav-item" data-settings-tab="appearance"><i data-lucide="palette" class="w-3.5 h-3.5"></i> <span>Appearance</span></button>
+              <button type="button" class="studio-nav-item" data-settings-tab="shortcuts"><i data-lucide="keyboard" class="w-3.5 h-3.5"></i> <span>Shortcuts</span></button>
+              <button type="button" class="studio-nav-item" data-settings-tab="notifications"><i data-lucide="bell" class="w-3.5 h-3.5"></i> <span>Notifications</span></button>
+              <button type="button" class="studio-nav-item" data-settings-tab="models"><i data-lucide="cpu" class="w-3.5 h-3.5"></i> <span>Models</span></button>
+            </div>
+          </div>
+          <div>
+            <div class="px-2.5 pb-1.5 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Projects</div>
+            <div id="settings-projects-rail" class="space-y-0.5 text-[12px]">
+              <div class="px-2.5 py-1 text-[11px] text-zinc-500">No recent workspaces</div>
+            </div>
+            <button id="btn-settings-open-ws" type="button" class="mt-1 px-2.5 py-1 text-[11px] text-zinc-400 hover:opacity-100 transition text-left w-full">Open Folder...</button>
+          </div>
+        </div>
+        <div class="p-3 border-t border-white/[0.08] flex items-center gap-2.5">
+          <div id="settings-provider-avatar" class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold border border-white/[0.1] flex-shrink-0" style="background: var(--accent-soft); color: var(--accent-strong);">G</div>
+          <div class="min-w-0 flex-1">
+            <div id="settings-rail-provider-label" class="text-[12px] font-medium truncate">Google AI Studio</div>
+            <div id="settings-rail-ws-label" class="text-[10.5px] text-zinc-400 truncate font-mono">127.0.0.1:8765</div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="flex-1 flex flex-col min-w-0">
+        <div class="px-7 pt-5 pb-3 flex items-start justify-between flex-shrink-0">
+          <div>
+            <h2 id="settings-pane-title" class="text-[19px] font-semibold tracking-tight">General</h2>
+            <p id="settings-pane-subtitle" class="text-[12px] text-zinc-400 mt-0.5">Configure workspace, agent execution loop, and system instructions.</p>
+          </div>
+          <button id="btn-close-settings-modal" type="button" class="matte-icon-btn" title="Close Settings (Esc)"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-7 pb-6 space-y-5 text-xs">
+          <!-- TAB 1: GENERAL -->
+          <div id="settings-pane-general" class="settings-tab-pane space-y-5">
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Workspace &amp; Sessions</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-medium">Active Workspace Path</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Folder root yang dapat dibaca dan dimodifikasi agent.</div>
+                  </div>
+                  <input id="setting-workspace" type="text" placeholder="D:\Projects\MyApp" class="matte-input w-60 text-xs px-2.5 py-1.5 font-mono">
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Restore Last Workspace</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Otomatis buka workspace terakhir saat GemCode dijalankan.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-restore-last-ws" type="checkbox"><span class="studio-switch-track"></span></label>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Confirm Session Deletion</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Tampilkan dialog konfirmasi sebelum menghapus riwayat chat.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-confirm-delete-session" type="checkbox" checked><span class="studio-switch-track"></span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Agent Execution &amp; Autonomy</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Local Permissions</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Kebebasan eksekusi perintah terminal dan edit file.</div>
+                  </div>
+                  <select id="setting-execution-policy" class="matte-input text-xs px-2.5 py-1.5">
+                    <option value="request-review">Request Review</option>
+                    <option value="default" selected>Default</option>
+                    <option value="auto">Auto</option>
+                    <option value="turbo">Turbo</option>
+                  </select>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Auto-Approve Commands</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Izinkan eksekusi perintah shell tanpa prompt persetujuan.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-auto-cmd" type="checkbox"><span class="studio-switch-track"></span></label>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Auto-Approve File Edits</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Terapkan patch &amp; perubahan kode tanpa konfirmasi manual.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-auto-edit" type="checkbox"><span class="studio-switch-track"></span></label>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">AI Credit Saver Mode</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Hemat token &amp; credit API via compact prompt, pruning riwayat tool, deduplikasi baca file, dan auto-compact.</div>
+                  </div>
+                  <select id="setting-credit-saver-mode" class="matte-input text-xs px-2.5 py-1.5">
+                    <option value="off">Off (Full Context)</option>
+                    <option value="balanced" selected>Balanced (Recommended)</option>
+                    <option value="ultra">Ultra Economy</option>
+                  </select>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Strict Anti-Hallucination Grounding</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Wajibkan verifikasi tool sebelum mengklaim perubahan atau hasil tes.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-strict-grounding" type="checkbox" checked><span class="studio-switch-track"></span></label>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Max ReAct Steps</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Batas maksimum iterasi tool per giliran (5-50).</div>
+                  </div>
+                  <input id="setting-max-steps" type="number" min="5" max="50" value="25" class="matte-input w-24 text-xs px-2.5 py-1.5 font-mono text-right">
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Shell Command Timeout</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Batas waktu tunggu eksekusi shell dalam detik (10-300s).</div>
+                  </div>
+                  <input id="setting-cmd-timeout" type="number" min="10" max="300" value="60" class="matte-input w-24 text-xs px-2.5 py-1.5 font-mono text-right">
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Global System Instructions</div>
+              <div class="studio-pref-card p-3">
+                <textarea id="setting-custom-system-prompt" rows="3" placeholder="Instruksi tambahan yang disuntikkan ke System Prompt di semua project..." class="matte-input w-full p-2.5 text-xs font-sans resize-y"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: APPLICATION -->
+          <div id="settings-pane-application" class="settings-tab-pane hidden space-y-5">
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Network &amp; API Transport</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Custom Gemini API Base URL</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Endpoint REST API (default: generativelanguage.googleapis.com).</div>
+                  </div>
+                  <input id="setting-base-url" type="text" placeholder="https://generativelanguage.googleapis.com" class="matte-input w-64 text-xs px-2.5 py-1.5 font-mono">
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Outbound HTTP/HTTPS Proxy</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Proxy egress opsional untuk VPN perusahaan.</div>
+                  </div>
+                  <input id="setting-outbound-proxy" type="text" placeholder="http://127.0.0.1:7890" class="matte-input w-64 text-xs px-2.5 py-1.5 font-mono">
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">API Stream Timeout (s)</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Batas tunggu respons streaming API (15-300s).</div>
+                  </div>
+                  <input id="setting-api-timeout" type="number" min="15" max="300" value="90" class="matte-input w-24 text-xs px-2.5 py-1.5 font-mono text-right">
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Max Output Tokens</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Batas token output per respons (0 = bawaan model).</div>
+                  </div>
+                  <input id="setting-max-output-tokens" type="number" min="0" max="65536" step="256" value="0" class="matte-input w-24 text-xs px-2.5 py-1.5 font-mono text-right">
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Strict Offline Mode</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Blokir semua pemuatan CDN eksternal (Monaco/xterm/Prism/Mermaid/KaTeX) dan langsung gunakan fallback offline lokal.</div>
+                  </div>
+                  <input id="setting-strict-offline" type="checkbox" class="h-4 w-4 rounded accent-sky-400 cursor-pointer">
+                </div>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">CLI Gateway &amp; Diagnostics</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-medium">OpenAI / Anthropic Compatible Gateway</div>
+                    <div class="text-[11px] text-zinc-400 mt-1 font-mono select-all">http://<span id="adv-runtime-endpoint">127.0.0.1:8765</span>/v1 • Config: <span id="adv-runtime-config-file">settings.json</span></div>
+                  </div>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Reset Tunables</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Kembalikan parameter engine ke default (API Key &amp; Workspace tetap aman).</div>
+                  </div>
+                  <button id="btn-reset-settings" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-medium transition">Reset Defaults</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: APPEARANCE -->
+          <div id="settings-pane-appearance" class="settings-tab-pane hidden space-y-5">
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Chat</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Conversation Steps</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Pilih seberapa detail jejak reasoning &amp; langkah ditampilkan.</div>
+                  </div>
+                  <div class="studio-seg-group" id="seg-conversation-steps">
+                    <button type="button" class="studio-seg-btn active" data-steps-mode="default">Default</button>
+                    <button type="button" class="studio-seg-btn" data-steps-mode="verbose">Verbose</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Appearance</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Theme</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Tema visual antarmuka GemCode IDE.</div>
+                  </div>
+                  <div class="studio-seg-group" id="seg-theme-mode">
+                    <button type="button" class="studio-seg-btn" data-theme-val="system" title="System"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" class="studio-seg-btn" data-theme-val="light" title="Light"><i data-lucide="sun" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" class="studio-seg-btn active" data-theme-val="dark" title="Dark"><i data-lucide="moon" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+                <div class="studio-pref-row" style="flex-direction:column;align-items:stretch;">
+                  <div>
+                    <div class="text-[13px] font-medium">Theme Packs (12)</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">8 tema gelap &amp; 4 tema terang terkurasi dengan kontras tajam dan garis halus.</div>
+                  </div>
+                  <div id="theme-pack-grid" class="theme-pack-grid"></div>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Matte Color Accent</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Palet warna matte lembut untuk aksen dan indikator aktif.</div>
+                  </div>
+                  <div class="flex items-center gap-2" id="seg-matte-accent">
+                    <button type="button" class="matte-accent-swatch active" data-matte-val="slate" style="background:#7c8db5;" title="Matte Slate"></button>
+                    <button type="button" class="matte-accent-swatch" data-matte-val="sage" style="background:#6ea895;" title="Matte Sage"></button>
+                    <button type="button" class="matte-accent-swatch" data-matte-val="indigo" style="background:#828cd4;" title="Matte Indigo"></button>
+                    <button type="button" class="matte-accent-swatch" data-matte-val="terracotta" style="background:#c9866e;" title="Matte Terracotta"></button>
+                    <button type="button" class="matte-accent-swatch" data-matte-val="ocean" style="background:#6b9ec2;" title="Matte Ocean"></button>
+                  </div>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Contrast</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Tingkatkan ketajaman border dan teks sekunder.</div>
+                  </div>
+                  <div class="studio-seg-group" id="seg-contrast-mode">
+                    <button type="button" class="studio-seg-btn active" data-contrast-val="default">Default</button>
+                    <button type="button" class="studio-seg-btn" data-contrast-val="strong">Strong</button>
+                  </div>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Font</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Jenis huruf antarmuka dan percakapan.</div>
+                  </div>
+                  <select id="setting-ui-font" class="matte-input text-xs rounded-full px-3 py-1.5">
+                    <option value="system">System Sans</option>
+                    <option value="inter">Inter / Clean Sans</option>
+                    <option value="jetbrains">JetBrains Mono</option>
+                    <option value="cascadia">Cascadia Code</option>
+                  </select>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Font Size</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Ukuran teks utama antarmuka dan chat.</div>
+                  </div>
+                  <select id="setting-ui-fontsize" class="matte-input text-xs rounded-full px-3 py-1.5">
+                    <option value="12">12px</option>
+                    <option value="13" selected>13px</option>
+                    <option value="14">14px</option>
+                    <option value="15">15px</option>
+                    <option value="16">16px</option>
+                  </select>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Language / Bahasa</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5" data-i18n="settings_language_desc">Bahasa antarmuka dan respon utama asisten AI.</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span id="setting-lang-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] font-mono">ID</span>
+                    <select id="setting-language" class="matte-input text-xs rounded-full px-3 py-1.5">
+                      <option value="id">Indonesia</option>
+                      <option value="en">English</option>
+                      <option value="zh">简体中文</option>
+                      <option value="ja">日本語</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Code Editor &amp; Rendering</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Editor Font Size</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Ukuran huruf editor kode Monaco.</div>
+                  </div>
+                  <select id="setting-editor-fontsize" class="matte-input text-xs rounded-full px-3 py-1.5">
+                    <option value="11">11px</option>
+                    <option value="12" selected>12px</option>
+                    <option value="13">13px</option>
+                    <option value="14">14px</option>
+                    <option value="16">16px</option>
+                  </select>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Soft Word Wrap</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Lipat baris kode panjang secara otomatis.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-editor-wordwrap" type="checkbox" checked><span class="studio-switch-track"></span></label>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Code Minimap</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Tampilkan peta struktur kode di sisi kanan editor.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-editor-minimap" type="checkbox"><span class="studio-switch-track"></span></label>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Frosted Backdrop Blur</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Efek transparansi halus pada menu mengambang.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-ide-glass" type="checkbox" checked><span class="studio-switch-track"></span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: SHORTCUTS -->
+          <div id="settings-pane-shortcuts" class="settings-tab-pane hidden space-y-4">
+            <div class="studio-pref-card">
+              <div class="studio-pref-row"><span class="text-[13px]">Quick Open Files</span><span class="ide-kbd">Ctrl+P</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Command Palette</span><span class="ide-kbd">Ctrl+Shift+P</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Search &amp; Replace in Files</span><span class="ide-kbd">Ctrl+Shift+F</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Source Control (Git)</span><span class="ide-kbd">Ctrl+Shift+G</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Undo Last Agent Command</span><span class="ide-kbd">Ctrl+Shift+Z</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Toggle Primary Sidebar</span><span class="ide-kbd">Ctrl+B</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Toggle Integrated Terminal</span><span class="ide-kbd">Ctrl+`</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Inline AI Code Edit</span><span class="ide-kbd">Ctrl+I</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Save Active File</span><span class="ide-kbd">Ctrl+S</span></div>
+              <div class="studio-pref-row"><span class="text-[13px]">Recall Prompt History</span><span class="ide-kbd">ArrowUp / ArrowDown</span></div>
+            </div>
+          </div>
+
+          <!-- TAB 5: NOTIFICATIONS -->
+          <div id="settings-pane-notifications" class="settings-tab-pane hidden space-y-5">
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Agent Alerts</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Completion Sound Chime</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Putar nada lembut WebAudio saat tugas agent selesai atau butuh approval.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-notify-sound" type="checkbox" checked><span class="studio-switch-track"></span></label>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Desktop Browser Notifications</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Kirim notifikasi OS saat tugas selesai ketika jendela di background.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-notify-desktop" type="checkbox"><span class="studio-switch-track"></span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 6: MODELS & LIVE QUOTA HEALTH -->
+          <div id="settings-pane-models" class="settings-tab-pane hidden space-y-5">
+            <div class="space-y-2">
+              <div class="text-[12px] font-semibold text-zinc-400">Active Engine &amp; Provider</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Provider Engine</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Pilih antara Google AI Studio, 9Router 3-Tier Gateway, atau Ollama Lokal.</div>
+                  </div>
+                  <select id="setting-provider" class="matte-input text-xs px-2.5 py-1.5">
+                    <option value="gemini_api">Google AI Studio</option>
+                    <option value="router">9Router Smart Gateway (3-Tier + RTK)</option>
+                    <option value="ollama">Ollama Local LLM</option>
+                  </select>
+                </div>
+                <div id="setting-router-banner-row" class="studio-pref-row hidden">
+                  <div>
+                    <div class="text-[13px] font-medium">9Router Multi-Provider &amp; RTK Control Center</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Kelola provider Tier 1/2/3, combo strategi, RTK token saver &amp; gateway keys.</div>
+                  </div>
+                  <button id="btn-open-9router-from-settings" type="button" class="matte-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <i data-lucide="network" class="w-3.5 h-3.5"></i> <span>Open 9Router Hub</span>
+                  </button>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Default Model</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Model utama yang digunakan oleh agent coding.</div>
+                  </div>
+                  <select id="setting-model" class="matte-input text-xs px-2.5 py-1.5">
+                    <option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option>
+                    <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+                    <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                    <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                    <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+                    <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                    <option value="gemini-3.7-flash">gemini-3.7-flash</option>
+                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                    <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+                    <option value="gemini-flash-latest">gemini-flash-latest</option>
+                  </select>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Reasoning Depth (Thinking Budget)</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">0 untuk respons langsung, atau atur alokasi token berpikir. <span id="setting-thinking-val" class="font-mono">0</span></div>
+                  </div>
+                  <select id="setting-thinking-budget" class="matte-input text-xs px-2.5 py-1.5">
+                    <option value="0">0 (Off)</option>
+                    <option value="1024">1024 (Low)</option>
+                    <option value="2048">2048 (Medium)</option>
+                    <option value="4096">4096 (High)</option>
+                  </select>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Sampling Temperature (<span id="setting-temp-val" class="font-mono">0.2</span>)</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">0.0 deterministik untuk kode, lebih tinggi untuk eksplorasi.</div>
+                  </div>
+                  <input id="setting-temperature" type="range" min="0.0" max="1.0" step="0.05" value="0.2" class="w-40 accent-sky-500 cursor-pointer">
+                </div>
+              </div>
+            </div>
+
+            <div id="setting-api-section" class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[12px] font-semibold text-zinc-400">API Keys &amp; Failover Pool</span>
+                <span id="setting-key-count-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] font-mono">1 Key Active</span>
+              </div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-medium">Gemini API Key(s)</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Pisahkan beberapa key dengan koma atau baris baru untuk rotasi 429 otomatis.</div>
+                  </div>
+                  <div class="relative w-64">
+                    <input id="setting-apikey" type="password" placeholder="AIzaSy... (multi-key didukung)" class="matte-input w-full text-xs px-2.5 py-1.5 pr-8 font-mono">
+                    <button id="toggle-key-visibility" type="button" title="Toggle API key visibility" aria-label="Toggle API key visibility" class="absolute right-2 top-2 text-zinc-400 hover:opacity-100"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Auto-Failover HTTP 429</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Otomatis pindah ke key atau model berikutnya saat rate limit tercapai.</div>
+                  </div>
+                  <label class="studio-switch"><input id="setting-auto-bypass-429" type="checkbox" checked><span class="studio-switch-track"></span></label>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Fallback Model Chain</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Daftar urutan model cadangan (dipisah koma).</div>
+                  </div>
+                  <input id="setting-fallback-models" type="text" placeholder="gemini-flash-lite-latest, gemini-3.6-flash, gemini-3.5-flash" class="matte-input w-64 text-xs px-2.5 py-1.5 font-mono">
+                </div>
+              </div>
+            </div>
+
+            <div id="setting-ollama-section" class="space-y-2 hidden">
+              <div class="text-[12px] font-semibold text-zinc-400">Ollama Offline Runtime</div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Ollama Endpoint</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Alamat server lokal <code class="font-mono">ollama serve</code>.</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input id="setting-ollama-endpoint" type="text" value="http://127.0.0.1:11434" class="matte-input w-48 text-xs px-2.5 py-1.5 font-mono">
+                    <button id="btn-fetch-ollama-models" type="button" class="matte-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1"><i data-lucide="refresh-cw" class="w-3 h-3"></i><span>Cek</span></button>
+                  </div>
+                </div>
+                <div class="studio-pref-row">
+                  <div>
+                    <div class="text-[13px] font-medium">Local Model</div>
+                    <div class="text-[11.5px] text-zinc-400 mt-0.5">Model terinstal di Ollama lokal.</div>
+                  </div>
+                  <select id="setting-ollama-model" class="matte-input text-xs px-2.5 py-1.5 font-mono">
+                    <option value="qwen2.5-coder:7b">qwen2.5-coder:7b</option>
+                    <option value="deepseek-r1:8b">deepseek-r1:8b</option>
+                    <option value="llama3.2:latest">llama3.2:latest</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-[12px] font-semibold text-zinc-400">Live Model Health &amp; Key Pool Monitor</span>
+                  <span id="modal-quota-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06]">Active</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="quota-last-checked" class="text-[10px] font-mono text-zinc-400">Terakhir dicek: -</span>
+                  <button id="btn-refresh-quota" type="button" class="matte-btn-secondary px-2.5 py-1 text-[11px] flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3 h-3" id="icon-refresh-quota"></i> <span>Check Health</span>
+                  </button>
+                </div>
+              </div>
+              <div id="quota-bypass-banner" class="hidden"></div>
+              <div class="studio-pref-card p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-zinc-400">
+                  <div class="flex items-center gap-2">
+                    <span>Active: <strong id="modal-active-model-name">gemini-flash-lite-latest</strong></span>
+                    <span id="modal-active-model-dot" class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                    <span>• Key: <span id="modal-masked-key">Active Key</span></span>
+                    <span>• Pool: <span id="modal-key-pool-count" class="text-emerald-400">1 Active</span></span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <label class="flex items-center gap-1.5 cursor-pointer font-sans"><input id="toggle-auto-bypass-429" type="checkbox" checked class="accent-emerald-500"><span>Auto 429</span></label>
+                    <label class="flex items-center gap-1.5 cursor-pointer font-sans"><input id="toggle-auto-quota-reload" type="checkbox" class="accent-sky-500"><span>Auto (<span id="quota-countdown">Paused</span>)</span></label>
+                  </div>
+                </div>
+                <div id="quota-models-list" class="space-y-2">
+                  <div class="p-4 text-center text-zinc-500 font-mono text-[11px]">Klik Check Health untuk memeriksa latensi &amp; kuota model secara real-time.</div>
+                </div>
+                <div class="pt-2 border-t border-white/[0.08]">
+                  <button id="btn-toggle-key-pool" type="button" class="w-full flex items-center justify-between text-[11px] py-1">
+                    <span class="flex items-center gap-1.5 font-mono"><i data-lucide="key" class="w-3.5 h-3.5 text-amber-400"></i> Multi-Key Rotation Pool Editor</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-zinc-500 transition-transform" id="icon-chevron-key-pool"></i>
+                  </button>
+                  <div id="panel-key-pool" class="hidden pt-2 space-y-2">
+                    <textarea id="input-multi-api-keys" rows="2" placeholder="AIzaSy..., AIzaSy... (dipisah koma atau baris baru)" class="matte-input w-full p-2 text-xs font-mono resize-none"></textarea>
+                    <div class="flex items-center justify-between">
+                      <span id="key-pool-status-msg" class="text-[10px] font-mono text-zinc-400">Rotasi kunci aktif saat HTTP 429 terdeteksi.</span>
+                      <button id="btn-save-key-pool" type="button" class="matte-btn-primary px-3 py-1 text-xs">Save Key Pool</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="matte-modal-footer px-7 py-3 flex items-center justify-between flex-shrink-0">
+          <span class="text-[11px] text-zinc-400">Perubahan langsung tersimpan ke <code class="font-mono">settings.json</code> &amp; berlaku segera.</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-cancel-settings-modal" type="button" class="matte-btn-secondary px-3.5 py-1.5 text-xs">Close</button>
+            <button id="btn-save-settings" type="button" class="matte-btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> <span>Save Settings</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONTEXT INSPECTOR MODAL ================= -->
+  <div id="modal-context-inspector" role="dialog" aria-modal="true" aria-label="Context Inspector and Session Portability" class="fixed inset-0 z-[75] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div class="matte-modal-card w-full max-w-lg rounded-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center border border-white/[0.1]" style="background: var(--accent-soft); color: var(--accent-strong);"><i data-lucide="layers" class="w-4 h-4"></i></div>
+          <h3 class="text-[14px] font-semibold">Context Inspector &amp; Session Portability</h3>
+        </div>
+        <button id="btn-close-context-inspector" aria-label="Close context inspector modal" type="button" class="matte-icon-btn"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-2.5 font-mono text-[11px]">
+          <div class="matte-card p-3"><div class="text-zinc-400 text-[10px]">SYSTEM PROMPT + MAP</div><div id="ctx-sys-chars" class="font-semibold mt-0.5">0 chars</div></div>
+          <div class="matte-card p-3"><div class="text-zinc-400 text-[10px]">WORKSPACE RULES</div><div id="ctx-rules-chars" class="font-semibold mt-0.5">0 chars</div></div>
+          <div class="matte-card p-3"><div class="text-zinc-400 text-[10px]">CONVERSATION HISTORY</div><div id="ctx-history-stats" class="font-semibold mt-0.5">0 msgs (0 chars)</div></div>
+          <div class="matte-card p-3"><div class="text-zinc-400 text-[10px]">TOTAL PAYLOAD SIZE</div><div id="ctx-total-chars" class="text-emerald-400 font-semibold mt-0.5">0 chars</div></div>
+        </div>
+        <div class="border-t border-white/[0.08] pt-3 space-y-2">
+          <div class="text-[11.5px] font-medium text-zinc-400">Portable Chat Session (Export / Import)</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-ctx-export-json" type="button" class="matte-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5"><i data-lucide="file-json" class="w-3.5 h-3.5 text-emerald-400"></i> Export Session JSON</button>
+            <button id="btn-ctx-export-md" type="button" class="matte-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Export Markdown</button>
+            <label class="matte-btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
+              <input id="input-import-session-json" type="file" accept=".json,application/json" class="hidden">
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 9ROUTER GATEWAY & RTK CONTROL CENTER MODAL ================= -->
+  <div id="modal-9router" role="dialog" aria-modal="true" aria-label="9Router Gateway & RTK Control Center" class="fixed inset-0 z-[76] flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4 font-sans">
+    <div id="modal-9router-panel" class="matte-modal-card w-full max-w-5xl h-[86vh] max-h-[820px] rounded-2xl flex flex-col md:flex-row overflow-hidden">
+      <aside id="modal-9router-nav" class="matte-modal-rail w-full md:w-[228px] border-b md:border-b-0 md:border-r flex flex-col flex-shrink-0 select-none">
+        <div class="p-4 border-b border-white/[0.08] flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center border border-white/[0.1]" style="background: var(--accent-soft); color: var(--accent-strong);"><i data-lucide="network" class="w-4 h-4"></i></div>
+          <div class="min-w-0">
+            <div class="text-[13px] font-semibold tracking-tight">9Router Gateway</div>
+            <div id="router-rail-status" class="text-[10.5px] font-mono text-emerald-400 truncate">Ready • RTK Active</div>
+          </div>
+        </div>
+        <div class="p-3 space-y-1 flex-1 overflow-y-auto no-scrollbar">
+          <button type="button" class="studio-nav-item active" data-router-tab="overview"><i data-lucide="activity" class="w-3.5 h-3.5"></i> <span>Overview &amp; Logs</span></button>
+          <button type="button" class="studio-nav-item" data-router-tab="providers"><i data-lucide="server" class="w-3.5 h-3.5"></i> <span>Providers (3-Tier)</span></button>
+          <button type="button" class="studio-nav-item" data-router-tab="combos"><i data-lucide="git-merge" class="w-3.5 h-3.5"></i> <span>Combos &amp; RTK</span></button>
+          <button type="button" class="studio-nav-item" data-router-tab="connect"><i data-lucide="terminal" class="w-3.5 h-3.5"></i> <span>CLI / IDE Connect</span></button>
+        </div>
+        <div class="p-3 border-t border-white/[0.08] space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-zinc-400">Agent Router Mode</span>
+            <label class="studio-switch"><input id="router-toggle-agent-mode" type="checkbox"><span class="studio-switch-track"></span></label>
+          </div>
+          <div class="text-[10px] text-zinc-400 leading-snug">Aktifkan agar chat Agent memakai 9Router 3-Tier fallback &amp; RTK compression.</div>
+        </div>
+      </aside>
+
+      <div class="flex-1 flex flex-col min-w-0">
+        <div class="px-6 pt-5 pb-3 border-b border-white/[0.08] flex items-start justify-between flex-shrink-0">
+          <div>
+            <h2 id="router-pane-title" class="text-[18px] font-semibold tracking-tight">9Router Overview &amp; Telemetry</h2>
+            <p id="router-pane-subtitle" class="text-[12px] text-zinc-400 mt-0.5">Universal OpenAI/Anthropic proxy, 3-tier failover, and RTK token compression telemetry.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="router-model-telemetry-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/[0.05] border border-white/[0.08] text-zinc-400">0 models tracked</span>
+            <button id="btn-router-refresh" type="button" class="matte-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span>Refresh</span></button>
+            <button id="btn-close-9router-modal" type="button" class="matte-icon-btn" title="Close (Esc)"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+          <!-- TAB 1: OVERVIEW -->
+          <div id="router-pane-overview" class="router-tab-pane space-y-5">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="router-kpi-card"><div class="text-[10.5px] font-mono text-zinc-400 uppercase">Total Requests</div><div id="router-kpi-requests" class="text-xl font-semibold mt-1 font-mono">0</div><div id="router-kpi-success" class="text-[11px] text-emerald-400 mt-0.5 font-mono">0 ok • 0 fallbacks</div></div>
+              <div class="router-kpi-card"><div class="text-[10.5px] font-mono text-zinc-400 uppercase">RTK Tokens Saved</div><div id="router-kpi-rtk" class="text-xl font-semibold mt-1 font-mono">0</div><div id="router-kpi-rtk-pct" class="text-[11px] text-sky-400 mt-0.5 font-mono">0% payload reduction</div></div>
+              <div class="router-kpi-card"><div class="text-[10.5px] font-mono text-zinc-400 uppercase">Active Providers</div><div id="router-kpi-providers" class="text-xl font-semibold mt-1 font-mono">0 / 0</div><div id="router-kpi-combo" class="text-[11px] text-zinc-400 mt-0.5 font-mono truncate">combo/smart-3tier</div></div>
+              <div class="router-kpi-card"><div class="text-[10.5px] font-mono text-zinc-400 uppercase">Est. API Cost</div><div id="router-kpi-cost" class="text-xl font-semibold mt-1 font-mono">$0.0000</div><div id="router-kpi-tokens" class="text-[11px] text-zinc-400 mt-0.5 font-mono">0 total tokens</div></div>
+            </div>
+            <div class="router-card space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-[13px] font-semibold">Recent Gateway &amp; Routing Telemetry</h3>
+                  <p class="text-[11px] text-zinc-400">Live log dari setiap request internal Agent maupun external CLI (/v1/chat/completions &amp; /v1/messages).</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-router-export-csv" type="button" title="Export usage telemetry as CSV" class="matte-btn-secondary px-2.5 py-1 text-[11px]">Export CSV</button>
+                  <button id="btn-router-clear-usage" type="button" class="matte-btn-secondary px-2.5 py-1 text-[11px] hover:text-rose-400">Clear Logs</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto rounded-lg border border-white/[0.08]">
+                <table class="w-full text-left border-collapse text-[11px] font-mono">
+                  <thead class="matte-modal-rail text-zinc-400 border-b border-white/[0.08]">
+                    <tr><th class="px-3 py-2">Time</th><th class="px-3 py-2">Request</th><th class="px-3 py-2">Routed Target</th><th class="px-3 py-2">Tier</th><th class="px-3 py-2">Latency</th><th class="px-3 py-2">RTK Saved</th><th class="px-3 py-2">Status</th></tr>
+                  </thead>
+                  <tbody id="router-usage-tbody" class="divide-y divide-white/[0.06]">
+                    <tr><td colspan="7" class="px-3 py-6 text-center text-zinc-500">No routed requests recorded yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: PROVIDERS -->
+          <div id="router-pane-providers" class="router-tab-pane hidden space-y-5">
+            <div class="router-card space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-[13px] font-semibold">Add / Update Provider Connection</h3>
+                  <p class="text-[11px] text-zinc-400">Hubungkan provider Tier 1 (Subscription/Pro), Tier 2 (Budget), atau Tier 3 (Free/Local).</p>
+                </div>
+                <button id="btn-router-reset-form" type="button" class="text-[11px] text-zinc-400 underline">Reset Form</button>
+              </div>
+              <input id="router-conn-id" type="hidden" value="">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-[10.5px] text-zinc-400 mb-1">Provider Preset</label>
+                  <select id="router-conn-preset" class="matte-input w-full px-2.5 py-1.5 text-xs">
+                    <option value="openai">OpenAI (Tier 1)</option>
+                    <option value="anthropic">Anthropic Claude (Tier 1)</option>
+                    <option value="xai">xAI Grok (Tier 1)</option>
+                    <option value="openrouter">OpenRouter (Tier 2)</option>
+                    <option value="deepseek">DeepSeek (Tier 2)</option>
+                    <option value="mistral">Mistral AI (Tier 2)</option>
+                    <option value="together">Together AI (Tier 2)</option>
+                    <option value="groq">Groq Fast Free (Tier 3)</option>
+                    <option value="custom">Custom OpenAI-Compatible</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10.5px] text-zinc-400 mb-1">Display Name</label>
+                  <input id="router-conn-name" type="text" placeholder="e.g. DeepSeek Main" class="matte-input w-full px-2.5 py-1.5 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10.5px] text-zinc-400 mb-1">Tier</label>
+                    <select id="router-conn-tier" class="matte-input w-full px-2 py-1.5 text-xs">
+                      <option value="1">Tier 1 (Sub/Pro)</option>
+                      <option value="2" selected>Tier 2 (Budget)</option>
+                      <option value="3">Tier 3 (Free/Local)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] text-zinc-400 mb-1">Priority</label>
+                    <input id="router-conn-priority" type="number" min="1" max="999" value="50" class="matte-input w-full px-2 py-1.5 text-xs font-mono">
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10.5px] text-zinc-400 mb-1">Base URL</label>
+                  <input id="router-conn-baseurl" type="text" placeholder="https://api.deepseek.com/v1" class="matte-input w-full px-2.5 py-1.5 text-xs font-mono">
+                </div>
+                <div>
+                  <label class="block text-[10.5px] text-zinc-400 mb-1">API Key(s) — pisah koma untuk rotasi multi-akun</label>
+                  <input id="router-conn-apikey" type="password" placeholder="sk-..." class="matte-input w-full px-2.5 py-1.5 text-xs font-mono">
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                <div class="flex-1">
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-[10.5px] text-zinc-400">Models (dipisah koma)</label>
+                    <button id="btn-router-fetch-models" type="button" class="matte-btn-secondary text-[10.5px] font-mono px-2 py-0.5 flex items-center gap-1"><i data-lucide="download-cloud" class="w-3 h-3"></i> <span>Fetch Models</span></button>
+                  </div>
+                  <input id="router-conn-models" type="text" placeholder="deepseek-chat, deepseek-reasoner" class="matte-input w-full px-2.5 py-1.5 text-xs font-mono">
+                </div>
+                <button id="btn-router-save-conn" type="button" class="matte-btn-primary px-4 py-1.5 text-xs flex items-center justify-center gap-1.5 shrink-0"><i data-lucide="plus" class="w-3.5 h-3.5"></i> <span>Save Connection</span></button>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[13px] font-semibold">Configured Provider Pool</h3>
+                <span class="text-[11px] text-zinc-400">Urutan eksekusi: Tier 1 → Tier 2 → Tier 3 (Cooldown-Aware)</span>
+              </div>
+              <div id="router-connections-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: COMBOS & RTK -->
+          <div id="router-pane-combos" class="router-tab-pane hidden space-y-5">
+            <div class="router-card space-y-3">
+              <h3 class="text-[13px] font-semibold">RTK Token Saver &amp; Failover Policy</h3>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row"><div><div class="text-[13px] font-medium">Enable RTK Output Compression</div><div class="text-[11.5px] text-zinc-400 mt-0.5">Kompres output tool besar (git diff, logs, tree) sebelum dikirim ke LLM untuk hemat 20-40% token.</div></div><label class="studio-switch"><input id="router-rtk-enabled" type="checkbox" checked><span class="studio-switch-track"></span></label></div>
+                <div class="studio-pref-row"><div><div class="text-[13px] font-medium">RTK Max Tool Output Chars</div><div class="text-[11.5px] text-zinc-400 mt-0.5">Batas maksimum karakter per output tool setelah kompresi head+tail (800 - 32000).</div></div><input id="router-rtk-max-chars" type="number" min="800" max="32000" step="200" value="6000" class="matte-input w-28 px-2.5 py-1.5 text-xs font-mono text-right"></div>
+                <div class="studio-pref-row"><div><div class="text-[13px] font-medium">Auto-Fallback Across Healthy Tiers</div><div class="text-[11.5px] text-zinc-400 mt-0.5">Otomatis alihkan request ke combo default saat model terkena limit 429 atau error.</div></div><label class="studio-switch"><input id="router-auto-fallback" type="checkbox" checked><span class="studio-switch-track"></span></label></div>
+                <div class="studio-pref-row"><div><div class="text-[13px] font-medium">Agent Credit Saver Mode</div><div class="text-[11.5px] text-zinc-400 mt-0.5">Kompresi system prompt, cache read_file dalam 1 turn, pruning output lama &amp; auto-compact.</div></div><select id="router-credit-saver-mode" class="matte-input px-2.5 py-1.5 text-xs"><option value="off">Off</option><option value="balanced" selected>Balanced</option><option value="ultra">Ultra Economy</option></select></div>
+                <div class="studio-pref-row"><div><div class="text-[13px] font-medium">Free-Only Mode ($0 Paid Credits)</div><div class="text-[11.5px] text-zinc-400 mt-0.5">Blokir provider berbayar Tier 1 &amp; Tier 2; paksa routing hanya ke Tier 3 Free / Ollama Lokal.</div></div><label class="studio-switch"><input id="router-free-only-mode" type="checkbox"><span class="studio-switch-track"></span></label></div>
+                <div class="studio-pref-row"><div><div class="text-[13px] font-medium">Daily Budget Guard (USD)</div><div class="text-[11.5px] text-zinc-400 mt-0.5">Batas belanja harian (0 = tanpa batas). Otomatis turun ke Tier 3 Free saat limit tercapai.</div></div><input id="router-daily-budget" type="number" min="0" max="1000" step="0.25" value="0" class="matte-input w-28 px-2.5 py-1.5 text-xs font-mono text-right"></div>
+                <div class="studio-pref-row"><div><div class="text-[13px] font-medium">Smart Complexity Tier Downgrade</div><div class="text-[11.5px] text-zinc-400 mt-0.5">Otomatis arahkan prompt ringan/pendek ke model Tier 3 gratis terlebih dahulu.</div></div><label class="studio-switch"><input id="router-smart-downgrade" type="checkbox" checked><span class="studio-switch-track"></span></label></div>
+              </div>
+              <div class="flex justify-end"><button id="btn-router-save-rtk" type="button" class="matte-btn-primary px-4 py-1.5 text-xs">Save RTK &amp; Policy</button></div>
+            </div>
+            <div class="router-card space-y-3">
+              <div>
+                <h3 class="text-[13px] font-semibold">Create / Edit Combo Preset</h3>
+                <p class="text-[11px] text-zinc-400">Gabungkan beberapa model &amp; provider dalam satu alias (<code class="font-mono">combo/my-stack</code>).</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                <div><label class="block text-[10.5px] text-zinc-400 mb-1">Combo ID</label><input id="router-combo-id" type="text" placeholder="combo/coding-pro" class="matte-input w-full px-2.5 py-1.5 text-xs font-mono"></div>
+                <div><label class="block text-[10.5px] text-zinc-400 mb-1">Display Name</label><input id="router-combo-name" type="text" placeholder="Coding Pro Fallback" class="matte-input w-full px-2.5 py-1.5 text-xs"></div>
+                <div>
+                  <label class="block text-[10.5px] text-zinc-400 mb-1">Routing Strategy</label>
+                  <select id="router-combo-strategy" class="matte-input w-full px-2.5 py-1.5 text-xs">
+                    <option value="fallback">fallback (Tier/Order)</option>
+                    <option value="round-robin">round-robin (Load Balance)</option>
+                    <option value="lowest-latency">lowest-latency (Fastest)</option>
+                    <option value="cost-first">cost-first (Cheapest/Free First)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                <div class="flex-1"><label class="block text-[10.5px] text-zinc-400 mb-1">Targets (<code class="font-mono">connection_id/model</code> dipisah koma)</label><input id="router-combo-targets" type="text" placeholder="gemini_builtin/gemini-3.6-flash, ollama_builtin/qwen2.5-coder:7b" class="matte-input w-full px-2.5 py-1.5 text-xs font-mono"></div>
+                <button id="btn-router-save-combo" type="button" class="matte-btn-primary px-4 py-1.5 text-xs shrink-0">Save Combo</button>
+              </div>
+            </div>
+            <div class="space-y-2.5"><h3 class="text-[13px] font-semibold">Active Routing Combos</h3><div id="router-combos-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div></div>
+          </div>
+
+          <!-- TAB 4: CONNECT -->
+          <div id="router-pane-connect" class="router-tab-pane hidden space-y-5">
+            <div class="router-card space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div><h3 class="text-[13px] font-semibold">Universal OpenAI &amp; Anthropic Local Proxy Endpoint</h3><p class="text-[11px] text-zinc-400">Gunakan endpoint ini di Claude Code, Cursor, Cline, Codex CLI, atau SDK apa pun.</p></div>
+                <div class="flex items-center gap-2">
+                  <code id="router-gateway-url" class="matte-input px-3 py-1.5 text-xs font-mono select-all">http://127.0.0.1:8765/v1</code>
+                  <button id="btn-copy-gateway-url" type="button" class="matte-btn-secondary px-3 py-1.5 text-xs">Copy</button>
+                </div>
+              </div>
+              <div class="studio-pref-card">
+                <div class="studio-pref-row">
+                  <div><div class="text-[13px] font-medium">Require Gateway Key (<code class="font-mono text-xs">sk-9r-...</code>)</div><div class="text-[11.5px] text-zinc-400 mt-0.5">Wajibkan Bearer/x-api-key pada request eksternal ke <code class="font-mono">/v1/*</code>.</div></div>
+                  <label class="studio-switch"><input id="router-require-key" type="checkbox"><span class="studio-switch-track"></span></label>
+                </div>
+              </div>
+            </div>
+            <div class="router-card space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-[13px] font-semibold">Gateway Client API Keys</h3>
+                <div class="flex items-center gap-2">
+                  <input id="router-new-key-label" type="text" placeholder="Client label (e.g. Cursor)" class="matte-input w-44 px-2.5 py-1 text-xs">
+                  <button id="btn-router-create-key" type="button" class="matte-btn-primary px-3 py-1.5 text-xs">+ Create Key</button>
+                </div>
+              </div>
+              <div id="router-newly-created-key" class="hidden p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-semibold text-emerald-400">New Gateway Key Created (copy now, shown once):</div>
+                  <code id="router-new-key-token" class="text-xs font-mono select-all break-all"></code>
+                </div>
+                <button id="btn-copy-new-key" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium shrink-0">Copy</button>
+              </div>
+              <div id="router-keys-list" class="space-y-1.5"></div>
+            </div>
+            <div class="router-card space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <h3 class="text-[13px] font-semibold">Quick Integration Snippets</h3>
+                <div class="flex items-center gap-1.5 flex-wrap" id="router-snippet-tabs">
+                  <button type="button" class="router-pill-btn active" data-snippet="claude">Claude Code</button>
+                  <button type="button" class="router-pill-btn" data-snippet="cursor">Cursor / Cline</button>
+                  <button type="button" class="router-pill-btn" data-snippet="codex">Codex CLI</button>
+                  <button type="button" class="router-pill-btn" data-snippet="python">OpenAI SDK</button>
+                </div>
+              </div>
+              <div class="relative">
+                <pre id="router-snippet-code" class="p-3.5 rounded-xl matte-inset-well border border-white/[0.08] text-[11.5px] font-mono overflow-x-auto select-all leading-relaxed"></pre>
+                <button id="btn-copy-router-snippet" type="button" class="matte-btn-secondary absolute top-2.5 right-2.5 px-2.5 py-1 text-[10.5px] font-mono">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FLOATING TOAST NOTIFICATIONS ================= -->
+  <div id="toast-container" role="status" aria-live="polite" aria-atomic="false" class="fixed bottom-9 right-4 z-[90] flex flex-col gap-2 pointer-events-none max-w-sm w-full font-sans"></div>
+
+  <script defer src="js/app.js"></script>
+  <script defer src="js/router-ui.js"></script>
+</body>
+</html>
