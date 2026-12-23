@@ -684,6 +684,8 @@ class TestMiniCorpAndAudit48(unittest.TestCase):
         self.assertNotIn("apiSendBtn", js_text)
         # Ensure leftover res.status ReferenceError in submitDeleteSession is gone
         self.assertNotIn("`HTTP ${res.status}`", js_text)
+        # Ensure custom Electron window controls stay hidden when .hidden class is present (PyQt6 / browser)
+        self.assertIn(".ide-window-controls.hidden", css_text)
 
 
 if __name__ == "__main__":

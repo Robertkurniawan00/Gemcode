@@ -451,6 +451,7 @@ html.light-theme select optgroup {
   user-select: none;
   flex-shrink: 0;
 }
+.ide-window-controls.hidden,
 .is-darwin .ide-window-controls {
   display: none !important;
 }
